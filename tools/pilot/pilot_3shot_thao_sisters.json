@@ -1,0 +1,121 @@
+{
+  "pilot_id": "pilot_3shot_thao_sisters_v1",
+  "title": "Pilot 3 shot — Thảo Nguyên & Thảo My (Cổng duyệt 1)",
+  "profile": "pro-api",
+  "created": "2026-11-24",
+  "status": "CHỜ chủ dự án duyệt ngân sách + cấp key — chỉ chạy --dry-run (0đ)",
+  "refs": {
+    "TN": "/workspace/ref/pitoon_free/ai_research_tests/ref_TN.png",
+    "TM": "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
+  },
+  "compare_against": {
+    "sheet": "/workspace/ref/pitoon_free/thao_sisters_v2_sheet.png",
+    "film": "/workspace/ref/pitoon_free/thao_sisters_v2_16x9.mp4"
+  },
+  "characters": {
+    "Thảo Nguyên": {"ref": "TN", "role": "child_girl_older", "look": "older sister ~10-12, black layered shoulder-length wavy hair with flyaway bangs, thin modern black-rim glasses, small gold hoop earrings, gold V-pendant necklace, dark oversized tee, beige cargo pants", "pronunciation": ["Thảo Nguyên"]},
+    "Thảo My": {"ref": "TM", "role": "child_girl_younger", "look": "younger sister ~6-7, straight black bob with full bangs, round pink glasses, gold hoop earrings, plain white tee (no third-party print), light-blue cargo jeans", "pronunciation": ["Thảo My"]}
+  },
+  "style": "3D Pixar-style children's animation, soft bright key light, warm cafe interior, clean shapes, no text, no logos, no third-party characters",
+  "branches": {
+    "branch_a_grok_native": {
+      "label": "Nhánh A — Grok Imagine 1.5 native audio + lip-sync 1 lượt",
+      "video": ["xai/grok-imagine-video/v1.5/image-to-video", "xai/grok-imagine-video/v1.5/reference-to-video"],
+      "native_audio": true,
+      "measures": ["phát âm tiếng Việt (ASR ≥95% từ, đúng 100% tên)", "độ đồng nhất giọng giữa các shot", "thời gian thực"]
+    },
+    "branch_b_minimax_kling": {
+      "label": "Nhánh B — Video 3D + MiniMax Speech 2.6 HD + Kling LipSync",
+      "video": ["xai/grok-imagine-video/v1.5/image-to-video"],
+      "tts": "fal-ai/minimax/speech-2.6-hd",
+      "tts_params": {"language_boost": "Vietnamese", "pause_syntax": "<#x#>", "pronunciation_dict": true},
+      "lipsync": "fal-ai/kling-video/lipsync/audio-to-video",
+      "lipsync_expected_latency_sec": 720,
+      "measures": ["thời gian thực Kling (~12 phút/clip)", "độ khớp môi trên mặt 3D trẻ em", "ASR ≥95%"]
+    },
+    "optional": {
+      "tts_controls": ["gemini-3.8-flash-tts", "vbee", "vieneu-v3-turbo"],
+      "video_controls": ["grok-imagine-video-1.5-lite", "ltx-2.3-fast", "hailuo-2.3-fast"],
+      "note": "vbee / grok-imagine-video-1.5-lite cần XAI_API_KEY / VBEE_API_KEY; VieNeu chỉ khi có mẫu bé thật + parent_consent_id; ltx/hailuo: xác minh endpoint trước"
+    }
+  },
+  "shots": [
+    {
+      "id": "S1",
+      "type": "dialogue_closeup",
+      "title": "Cận đối thoại Thảo Nguyên",
+      "duration_s": 6,
+      "characters": ["Thảo Nguyên"],
+      "keyframe": {
+        "model": "fal-ai/flux-2-pro/edit",
+        "refs": ["TN", "TM"],
+        "face_lock": true,
+        "prompt": "Medium close-up of Thảo Nguyên at a cafe table, smiling warmly and talking to her little sister (off-screen right), one hand gesturing gently. Bright soft key light on her face."
+      },
+      "dialogue": {"who": "Thảo Nguyên", "line": "Em ơi, mình cùng đọc truyện chú Kiến nhé! Hì hì.", "emo": "happy", "keywords": ["đọc truyện", "chú Kiến"]},
+      "motion": "She talks with natural mouth movement, small head tilt, blinks, hair sways slightly; camera static.",
+      "matrix": {
+        "tts": ["fal-ai/minimax/speech-2.6-hd", "vbee", "gemini-3.8-flash-tts", "vieneu-v3-turbo"],
+        "video": [
+          {"id": "grok_lite_plus_kling", "branch": "branch_b_minimax_kling", "video": "xai/grok-imagine-video/v1.5/image-to-video", "native_audio": false, "lipsync": "fal-ai/kling-video/lipsync/audio-to-video"},
+          {"id": "grok_lite_native", "branch": "branch_a_grok_native", "video": "xai/grok-imagine-video/v1.5/image-to-video", "native_audio": true},
+          {"id": "ltx_or_hailuo_plus_kling", "branch": "control", "video": "ltx-2.3-fast", "alt_video": "hailuo-2.3-fast", "native_audio": false, "lipsync": "fal-ai/kling-video/lipsync/audio-to-video"}
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "type": "two_shot_face_lock",
+      "title": "Khung 2 chị em khóa ref_TN + ref_TM, vùng an toàn 9:16",
+      "duration_s": 6,
+      "characters": ["Thảo Nguyên", "Thảo My"],
+      "keyframe": {
+        "model": "fal-ai/flux-2-pro/edit",
+        "refs": ["TN", "TM"],
+        "face_lock": true,
+        "safe_zone_9x16": true,
+        "prompt": "Two-shot: Thảo Nguyên (left of center) and Thảo My (right of center) sit side by side at a cafe table, both faces close together near the frame center, looking at an open picture book with a cute cartoon ant on the cover. Bright cheerful light."
+      },
+      "dialogue": {"who": "Thảo My", "line": "Chị ơi, chú Kiến đội mũ đỏ kìa!", "emo": "excited", "keywords": ["chú Kiến", "mũ đỏ"]},
+      "motion": "Thảo My points at the book and smiles, Thảo Nguyên nods; gentle push-in.",
+      "matrix": {
+        "tts": ["fal-ai/minimax/speech-2.6-hd", "gemini-3.8-flash-tts"],
+        "video": [
+          {"id": "grok_ref2video_native", "branch": "branch_a_grok_native", "video": "xai/grok-imagine-video/v1.5/reference-to-video", "native_audio": true, "refs": ["TN", "TM"]},
+          {"id": "grok_lite_plus_kling", "branch": "branch_b_minimax_kling", "video": "xai/grok-imagine-video/v1.5/image-to-video", "native_audio": false, "lipsync": "fal-ai/kling-video/lipsync/audio-to-video"}
+        ]
+      }
+    },
+    {
+      "id": "S3",
+      "type": "action_no_dialogue",
+      "title": "Cảnh hành động mượt, không thoại",
+      "duration_s": 5,
+      "characters": ["Thảo Nguyên", "Thảo My"],
+      "keyframe": {
+        "model": "fal-ai/flux-2-pro/edit",
+        "refs": ["TN", "TM"],
+        "face_lock": true,
+        "safe_zone_9x16": true,
+        "prompt": "Wide shot: the sisters walk hand in hand on a flat sunny sidewalk outside the cafe, Thảo My swinging a small backpack, both laughing. Safe, flat ground."
+      },
+      "dialogue": null,
+      "sfx": [{"t": 1.2, "name": "laugh_kid"}, {"t": 0.0, "name": "street_ambience_soft"}],
+      "motion": "Smooth walk cycle toward camera, hair and backpack bounce, gentle tracking shot; no speech.",
+      "matrix": {
+        "video": [
+          {"id": "grok_lite_no_audio", "branch": "both", "video": "xai/grok-imagine-video/v1.5/image-to-video", "native_audio": false}
+        ]
+      }
+    }
+  ],
+  "gate_1_criteria": {
+    "source": "PI_BIEN_TAP_DECISION_2026_11.md §4 + §5 Cổng duyệt 1",
+    "compare_side_by_side": ["thao_sisters_v2_sheet.png", "thao_sisters_v2_16x9.mp4"],
+    "content": "an toàn trẻ 3–10, không đạo cụ/logo bản quyền thứ ba",
+    "image": {"face_match_reference": true, "face_roi_sharpness_vs_sheet_min": 0.8, "face_luma_range": [0.35, 0.65], "crushed_black_max_ratio": 0.05, "motion_shot_min": 1.2, "max_freeze_s": 1.0, "face_in_9x16_safe_zone": true},
+    "audio": {"asr_word_accuracy_min": 0.95, "character_names_exact": true, "story_keywords_exact": true, "no_pitch_formant_dsp": true, "max_hf_energy_ratio_above_8khz": 0.08, "laughter_animal_on_sfx_track": true, "target_lufs": -14, "lufs_tolerance": 1, "max_true_peak_dbtp": -1.0},
+    "auto_retry_max": 2,
+    "log": ["chi phí thật từng shot (USD)", "thời gian thực từng bước", "request_id fal.ai"]
+  }
+}

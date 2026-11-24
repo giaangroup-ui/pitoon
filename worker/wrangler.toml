@@ -1,0 +1,23 @@
+# PiToon Worker — gói Cloudflare Workers FREE (không cần thẻ). CHƯA deploy: chờ chủ dự án duyệt.
+name = "pitoon-worker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# "info" (mặc định) không log gì về request; "debug" chỉ log provider/host/method, KHÔNG BAO GIỜ log key/header/body.
+LOG_LEVEL = "info"
+
+# Workers AI (FLUX.2 klein 4B Apache-2.0 + Whisper large-v3-turbo) — gói free 10.000 neurons/ngày.
+[ai]
+binding = "AI"
+
+# (Tùy chọn) KV lưu checkpoint job để nối tiếp khi đóng tab. Tạo bằng: npx wrangler kv namespace create JOBS
+# [[kv_namespaces]]
+# binding = "JOBS"
+# id = "<điền id KV sau khi tạo>"
+
+# (Tùy chọn) R2 lưu tạm asset shot. Tạo bằng: npx wrangler r2 bucket create pitoon-assets
+# [[r2_buckets]]
+# binding = "ASSETS"
+# bucket_name = "pitoon-assets"
