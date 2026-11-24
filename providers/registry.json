@@ -313,11 +313,16 @@
     "fal": {
       "hosts": [
         "queue.fal.run",
-        "fal.run"
+        "fal.run",
+        "rest.alpha.fal.ai"
       ],
       "auth": "Key",
       "key_slot": "FAL_KEY",
-      "transport": "fal-queue"
+      "transport": "fal-queue",
+      "storage_upload": {
+        "initiate": "https://rest.alpha.fal.ai/storage/upload/initiate",
+        "note": "Fallback khi fal từ chối data URI base64 (413/422): initiate → PUT upload_url → dùng file_url. Upload storage không tính phí model."
+      }
     },
     "gemini": {
       "hosts": [
@@ -564,8 +569,8 @@
         "by_resolution": {
           "720p": 0.14
         },
-        "plus_per_input_image": 0,
-        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
+        "plus_per_input_image": 0.01,
+        "note": "Giá theo độ phân giải (720p) + $0,01/ảnh đầu vào (khớp hóa đơn fal). Độ phân giải khác: chưa xác minh → ước tính null."
       },
       "resolution": "720p",
       "estimated_latency_sec": 120,
@@ -590,8 +595,8 @@
         "by_resolution": {
           "720p": 0.14
         },
-        "plus_per_input_image": 0,
-        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
+        "plus_per_input_image": 0.01,
+        "note": "Giá theo độ phân giải (720p) + $0,01 × số ảnh tham chiếu đầu vào (khớp hóa đơn fal). Độ phân giải khác: chưa xác minh → ước tính null."
       },
       "resolution": "720p",
       "estimated_latency_sec": 150,

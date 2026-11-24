@@ -311,8 +311,8 @@
       "file": "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
       "derived_from": "/workspace/ref/pitoon_free/ai_research_tests/ref_TM_orig_powerpuff_backup.png",
       "created": "2026-11-24",
-      "tool": "Công cụ sửa ảnh tích hợp Grok Bot (GenerateImage) — chỉnh sửa ảnh, không vẽ lại khuôn mặt",
-      "edits": "Chỉ thay bìa sổ sang họa tiết gốc PiToon (ngôi sao + chú kiến đeo kính) và để áo phông trắng trơn, không hình in",
+      "tool": "Công cụ sửa ảnh tích hợp của Grok Bot (GenerateImage)",
+      "edits": "Thay bìa sổ sang họa tiết gốc PiToon (ngôi sao + chú kiến đeo kính); áo phông trắng trơn, không hình in bản quyền thứ ba",
       "qc": {
         "face_ssim_vs_original": [
           0.944,
@@ -321,9 +321,11 @@
         "threshold": 0.93,
         "approved_by": "Pi Biên Tập",
         "approved_on": "2026-11-24",
-        "approved_for": "ảnh tham chiếu Pilot"
+        "approved_for": "ảnh tham chiếu Pilot",
+        "measured_by": "Pi Biên Tập (đo độc lập)"
       },
-      "copyright_note": "Nếu cần chuỗi công cụ thương mại thuần (để phát hành), có thể tạo lại bằng fal-ai/flux-2-pro/edit (commercial-api) từ ảnh gốc với cùng chỉ dẫn và đo lại face SSIM ≥ 0,93."
+      "copyright_note": "Nếu cần chuỗi công cụ thương mại thuần (để phát hành), có thể tạo lại bằng fal-ai/flux-2-pro/edit (commercial-api) từ ảnh gốc với cùng chỉ dẫn và đo lại face SSIM ≥ 0,93.",
+      "process": "Toàn ảnh được tái kết xuất từ ảnh gốc `ref_TM_orig_powerpuff_backup.png` ngày 2026-11-24 bằng công cụ sửa ảnh tích hợp của Grok Bot (`GenerateImage`), giữ nguyên nhận diện khuôn mặt (face SSIM 0,944–0,978 đo độc lập bởi Pi Biên Tập), thay bìa sổ sang họa tiết gốc PiToon ngôi sao và chú kiến đeo kính, áo trắng trơn"
     }
   }
 }

@@ -267,7 +267,19 @@ export async function normalizeAndMeasure(file, out, { exec = defaultExec, regis
   return { file: out, ...(await measureLoudness(out, { exec, registry })) };
 }
 
-/** Whisper ASR: Worker /cf/asr (PITOON_WORKER_URL) → ASR cục bộ (PITOON_LOCAL_ASR_CMD "<cmd> {file}") → không đo (ghi rõ). */
+/** Script ASR cục bộ 0đ (faster-whisper, MIT, CPU int8). */
+export const LOCAL_ASR_SCRIPT = path.join(HERE, "local_asr.py");
+const _fwCache = new WeakMap();
+/** Máy có faster_whisper không? (PITOON_LOCAL_ASR_AUTO=0 để tắt tự phát hiện) */
+export async function detectLocalAsr({ exec = defaultExec, env = process.env } = {}) {
+  if (env.PITOON_LOCAL_ASR_AUTO === "0") return false;
+  if (_fwCache.has(exec)) return _fwCache.get(exec);
+  const r = await exec("python3", ["-c", "import faster_whisper"]).catch(() => ({ code: 1 }));
+  const ok = r.code === 0; _fwCache.set(exec, ok); return ok;
+}
+const asrText = (stdout) => { const t = String(stdout || "").trim(); if (t.startsWith("{")) { try { const j = JSON.parse(t); return { text: j.text || "", model: j.model || null, error: j.error || null }; } catch { /* văn bản thô */ } } return { text: t, model: null, error: null }; };
+
+/** Whisper ASR: Worker /cf/asr (PITOON_WORKER_URL) → lệnh tường minh PITOON_LOCAL_ASR_CMD "<cmd> {file}" → tự phát hiện faster-whisper (tools/pilot/local_asr.py) → không đo (ghi rõ). */
 export { asrNames };
 export async function runAsr(file, { expected, names = [], keywords = [], env = process.env, exec = defaultExec, registry, pvFactory } = {}) {
   const wav = file.replace(/\.[^.]+$/, "") + "_asr16k.wav";
@@ -282,9 +294,14 @@ export async function runAsr(file, { expected, names = [], keywords = [], env = 
     const [cmd, ...rest] = env.PITOON_LOCAL_ASR_CMD.split(/\s+/);
     const r = await exec(cmd, rest.map((a) => a.replace("{file}", wav)));
     if (r.code) return { status: "error", engine: "local", error: r.stderr.slice(0, 300) };
-    text = r.stdout.trim(); engine = "local:" + cmd;
+    text = asrText(r.stdout).text; engine = "local:" + cmd;
+  } else if (await detectLocalAsr({ exec, env })) {
+    const r = await exec("python3", [LOCAL_ASR_SCRIPT, wav, ...(names.length ? ["--prompt", names.join(", ")] : [])]);
+    const o = asrText(r.stdout);
+    if (r.code || o.error) return { status: "error", engine: "local:faster-whisper", error: (o.error || r.stderr || "").slice(-300) };
+    text = o.text; engine = `local:faster-whisper (${o.model || "small"}, CPU int8, MIT)`;
   } else {
-    return { status: "not_measured", reason: "Chưa có PITOON_WORKER_URL (Worker chưa deploy) hay PITOON_LOCAL_ASR_CMD — ASR chưa đo, phải nghe/đo bổ sung trước Cổng 1" };
+    return { status: "not_measured", reason: "Chưa có PITOON_WORKER_URL (Worker chưa deploy), PITOON_LOCAL_ASR_CMD hay faster-whisper (pip install faster-whisper) — ASR chưa đo, phải nghe/đo bổ sung trước Cổng 1" };
   }
   const sc = scoreTranscript(text, { expected, names, keywords }, registry);
   const nameRatio = names.length ? (names.length - sc.missing_names.length) / names.length : 1;

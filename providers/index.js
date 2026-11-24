@@ -1,7 +1,7 @@
 // PiToon providers facade — nạp registry.json, chọn cấu hình, gọi adapter chuẩn.
 // Dùng: const pv = await createProviders({ registry | registryUrl, profile, keys, workerUrl });
 import { assertModelAllowed, assertSpeechPayloadClean, LicenseGateError, findBanned, findOnomatopoeia } from "./license-gate.js";
-import { estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, ProviderError, isNode } from "./common.js";
+import { estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, ProviderError, isNode, falStorageUpload, isFalDataUriRejection, withFalUploadFallback, nodeOriginHeader, DEFAULT_WORKER_ORIGIN } from "./common.js";
 import { generateText } from "./llm.js";
 import { generateImage, withSafeZone, buildCfImageForm } from "./image.js";
 import { synthesize, splitSfx, buildToneList, buildTtsPayload, geminiAudioToWav } from "./tts.js";
@@ -9,7 +9,7 @@ import { generateVideo, buildVideoInput, ensureImageTags } from "./video.js";
 import { lipsync, checkKlingInputs, klingTargetSize } from "./lipsync.js";
 import { transcribe, scoreTranscript, wordAccuracy } from "./asr.js";
 
-export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, findOnomatopoeia, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, buildToneList, buildTtsPayload, geminiAudioToWav, buildVideoInput, ensureImageTags, checkKlingInputs, klingTargetSize, buildCfImageForm };
+export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, findOnomatopoeia, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, buildToneList, buildTtsPayload, geminiAudioToWav, buildVideoInput, ensureImageTags, checkKlingInputs, klingTargetSize, buildCfImageForm, falStorageUpload, isFalDataUriRejection, withFalUploadFallback, nodeOriginHeader, DEFAULT_WORKER_ORIGIN };
 
 export async function loadRegistry(src) {
   if (src && typeof src === "object") return src;

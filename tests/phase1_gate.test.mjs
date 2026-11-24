@@ -10,8 +10,8 @@ import { splitSfx } from "../providers/tts.js";
 import { withSafeZone } from "../providers/image.js";
 import { scoreTranscript } from "../providers/asr.js";
 import worker, { handle, isAllowedOrigin } from "../worker/src/index.js";
-import { main as pilotMain, liveBlockers, dryRun, runLive, LiveLog, parseEbur128, judgeLoudness, measureLoudness, runAsr, prepareKlingInputs, ffprobeInfo, asrNames } from "../tools/pilot/pilot_runner.mjs";
-import { estimateCost, formatPrice, isRiffWav, pcm16ToWav } from "../providers/common.js";
+import { main as pilotMain, liveBlockers, dryRun, runLive, LiveLog, parseEbur128, judgeLoudness, measureLoudness, runAsr, prepareKlingInputs, ffprobeInfo, asrNames, detectLocalAsr, LOCAL_ASR_SCRIPT } from "../tools/pilot/pilot_runner.mjs";
+import { estimateCost, formatPrice, isRiffWav, pcm16ToWav, callWorkerRoute, nodeOriginHeader, falStorageUpload, isFalDataUriRejection } from "../providers/common.js";
 import { buildVideoInput, ensureImageTags } from "../providers/video.js";
 import { buildTtsPayload, buildGeminiTtsBody, buildToneList, geminiAudioToWav } from "../providers/tts.js";
 import { checkKlingInputs, klingTargetSize } from "../providers/lipsync.js";
@@ -314,8 +314,8 @@ test("B1: pro-api video primary = Grok 1.5 LITE i2v; bảng giá 720p Lite $0,03
   assert.deepEqual([lite.pricing.usd, lite.pricing.plus_per_input_image, lite.pricing.by_resolution["720p"]], [0.03, 0.01, 0.03]);
   assert.deepEqual([full.pricing.by_resolution["720p"], r2v.pricing.by_resolution["720p"], v1.pricing.by_resolution["720p"]], [0.14, 0.14, 0.07]);
   assert.ok(near(estimateCost(lite, { seconds: 6, inputImages: 1, resolution: "720p" }), 0.19));
-  assert.ok(near(estimateCost(full, { seconds: 6, inputImages: 1, resolution: "720p" }), 0.84));
-  assert.ok(near(estimateCost(r2v, { seconds: 6, inputImages: 2, resolution: "720p" }), 0.84));
+  assert.ok(near(estimateCost(full, { seconds: 6, inputImages: 1, resolution: "720p" }), 0.85));
+  assert.ok(near(estimateCost(r2v, { seconds: 6, inputImages: 2, resolution: "720p" }), 0.86));
   assert.ok(near(estimateCost(v1, { seconds: 6, inputImages: 1, resolution: "720p" }), 0.42));
   assert.equal(estimateCost(lite, { seconds: 6, resolution: "1080p" }), null, "độ phân giải chưa xác minh → null");
   assert.ok(!Object.keys(M).some((k) => /reference-to-video/.test(k) && /lite/.test(k)), "không có r2v Lite");
@@ -681,4 +681,126 @@ test("P4: tools/license_gate.py ngang bằng JS (self-test) + assemble_v2.py/exp
 });
 test("sw.js nâng phiên bản cache sau bản sửa kiểm duyệt", async () => {
   const s = await readFile(path.join(ROOT, "sw.js"), "utf8"); assert.match(s, /const REV="r3"/);
+});
+
+
+// =====================================================================================
+// SAU DUYỆT CỔNG CODE PHA 0–1 (4178557): 3 điểm 0đ — ASR cục bộ, Origin Node, sổ sách, fal storage fallback
+// =====================================================================================
+test("Origin Node: callWorkerRoute/callUpstream gắn Origin https://giaangroup-ui.github.io → Worker chấp nhận (không 403)", async () => {
+  _resetRateLimit();
+  assert.deepEqual(nodeOriginHeader({}), { Origin: process.env.PITOON_WORKER_ORIGIN || "https://giaangroup-ui.github.io" });
+  assert.deepEqual(nodeOriginHeader({ workerOrigin: "http://localhost:8765" }), { Origin: "http://localhost:8765" });
+  const AI = fakeAI(); const seen = [];
+  const viaWorker = async (url, init = {}) => { const h = new Headers(init.headers || {}); seen.push(h.get("Origin")); return handle(new Request(url, { ...init, headers: h, duplex: "half" }), { AI }); };
+  // không có Origin → Worker chặn (đối chứng)
+  const blocked = await handle(new Request(W + "/cf/asr", { method: "POST", body: (() => { const f = new FormData(); f.append("audio_b64", "AA=="); return f; })() }), { AI });
+  assert.equal(blocked.status, 403);
+  const fd = new FormData(); fd.append("audio_b64", "UklGRg==");
+  const r = await callWorkerRoute({ workerUrl: W, fetchImpl: viaWorker }, "/cf/asr", { body: fd });
+  assert.equal(r.status, 200); assert.equal(seen[0], "https://giaangroup-ui.github.io");
+  // qua adapter asr thật (Node) → Worker → AI mock
+  const pv = await createProviders({ registry: reg, profile: "pro-api", keys: {}, workerUrl: W, fetchImpl: viaWorker });
+  const a = await pv.asr({ audio: new Blob([new Uint8Array([82, 73, 70, 70])], { type: "audio/wav" }), hints: ["Thảo My"], seconds: 2 });
+  assert.equal(a.text, "xin chào"); assert.equal(seen.at(-1), "https://giaangroup-ui.github.io");
+  // proxy fal qua Worker cũng mang Origin
+  const pf = mockFetch([[/\/proxy\/fal\//, (u, i) => { seen.push(i.headers.Origin); return J({ request_id: "r" }); }]]);
+  const { callUpstream } = await import("../providers/common.js");
+  await callUpstream({ registry: reg, keys: { FAL_KEY: FAKE_KEY }, workerUrl: W, fetchImpl: pf }, { provider: "fal", host: "queue.fal.run", path: "x/y", body: {} });
+  assert.equal(seen.at(-1), "https://giaangroup-ui.github.io");
+});
+
+test("Sổ sách: plus_per_input_image $0,01 cho r2v (nhân số ảnh ref) và v1.5 i2v; dự toán Pilot khớp", async () => {
+  const r2v = reg.models["xai/grok-imagine-video/v1.5/reference-to-video"], full = reg.models["xai/grok-imagine-video/v1.5/image-to-video"];
+  assert.equal(r2v.pricing.plus_per_input_image, 0.01); assert.equal(full.pricing.plus_per_input_image, 0.01);
+  assert.ok(near(estimateCost(r2v, { seconds: 6, inputImages: 2, resolution: "720p" }), 6 * 0.14 + 2 * 0.01));
+  assert.ok(near(estimateCost(r2v, { seconds: 6, inputImages: 3, resolution: "720p" }), 6 * 0.14 + 3 * 0.01));
+  assert.ok(near(estimateCost(full, { seconds: 6, inputImages: 1, resolution: "720p" }), 6 * 0.14 + 0.01));
+  const rep = await dryRun(PLAN, reg, { branches: ["branch_a_grok_native", "branch_b_minimax_kling"] });
+  const s2 = rep.shots.find((s) => s.id === "S2").branches;
+  const r2vRow = Object.values(s2).find((b) => /reference-to-video/.test(b.video?.model || b.video || ""));
+  assert.ok(r2vRow, "có hàng r2v"); assert.ok(near(r2vRow.video_cost_usd ?? r2vRow.video?.cost_usd, 0.86), JSON.stringify(r2vRow).slice(0, 300));
+  assert.ok(near(rep.pilot_core_total_usd, 2.1022), String(rep.pilot_core_total_usd));
+  // adapter video tính đúng theo số ảnh ref thực gửi
+  const f = mockFetch(falRoutes(() => ({ video: { url: "https://cdn.test/v.mp4" } })));
+  const pv = await createProviders({ registry: reg, profile: "pro-api", keys: { FAL_KEY: FAKE_KEY }, workerUrl: "https://w.test", fetchImpl: f, pollMs: 1 });
+  const v = await pv.video({ model: "xai/grok-imagine-video/v1.5/reference-to-video", refImages: ["https://x/a.png", "https://x/b.png"], refNames: ["Thảo Nguyên", "Thảo My"], prompt: PLAN.shots[1].motion_r2v, duration: 6, nativeAudio: true });
+  assert.ok(near(v.meta.cost_usd, 0.86));
+  const v2 = await pv.video({ model: "xai/grok-imagine-video/v1.5/image-to-video", image: "https://x/k.png", prompt: "x", duration: 6 });
+  assert.ok(near(v2.meta.cost_usd, 0.85));
+});
+
+test("Provenance ref_TM.png: ghi 'tái kết xuất' toàn ảnh + face SSIM 0,944–0,978, không còn 'không vẽ lại mặt'", async () => {
+  const raw = await readFile(path.join(ROOT, "tools/pilot/pilot_3shot_thao_sisters.json"), "utf8");
+  assert.ok(!/không vẽ lại/i.test(raw));
+  const tm = PLAN.refs_provenance.TM;
+  assert.equal(tm.process, "Toàn ảnh được tái kết xuất từ ảnh gốc `ref_TM_orig_powerpuff_backup.png` ngày 2026-11-24 bằng công cụ sửa ảnh tích hợp của Grok Bot (`GenerateImage`), giữ nguyên nhận diện khuôn mặt (face SSIM 0,944–0,978 đo độc lập bởi Pi Biên Tập), thay bìa sổ sang họa tiết gốc PiToon ngôi sao và chú kiến đeo kính, áo trắng trơn");
+  assert.ok(tm.process.includes("tái kết xuất") && tm.process.includes("0,944–0,978"));
+  for (const f of gitFiles.filter((f) => /\.(json|md)$/.test(f))) assert.ok(!/không vẽ lại (khuôn )?mặt/i.test(await readFile(path.join(ROOT, f), "utf8")), f);
+});
+
+test("fal storage fallback: Kling từ chối data URI (422/413) → initiate → PUT upload_url → chạy lại bằng file_url", async () => {
+  const order = []; let submits = 0;
+  const f = mockFetch([
+    [/rest\.alpha\.fal\.ai\/storage\/upload\/initiate$/, (u, i) => { const b = JSON.parse(i.body); order.push("initiate:" + b.content_type); assert.equal(i.headers.Authorization, "Key " + FAKE_KEY); return J({ upload_url: `https://upload.test/put/${b.file_name}`, file_url: `https://v3.fal.media/files/${b.file_name}` }); }],
+    [/^https:\/\/upload\.test\/put\//, (u, i) => { order.push("put:" + u.split("/").pop()); assert.equal(i.method, "PUT"); assert.ok(i.body instanceof Blob); return new Response("", { status: 200 }); }],
+    [/\/requests\/[^/]+\/status$/, () => J({ status: "COMPLETED" })],
+    [/\/requests\/[^/]+$/, () => J({ video: { url: "https://cdn.test/l.mp4" } })],
+    [/queue\.fal\.run\/fal-ai\/kling-video\/lipsync\/audio-to-video$/, (u, i) => { submits++; const b = JSON.parse(i.body); order.push("submit:" + (b.video_url.startsWith("data:") ? "data" : "url")); if (b.video_url.startsWith("data:")) return J({ detail: [{ msg: "Invalid data URI: payload too large for video_url" }] }, 422); return J({ request_id: "req_ok" }); }],
+    [/^https:\/\/cdn\.test\//, () => new Response(new Uint8Array([1, 2, 3]), { status: 200 })],
+  ]);
+  const pv = await createProviders({ registry: reg, profile: "pro-api", keys: { FAL_KEY: FAKE_KEY }, direct: true, fetchImpl: f, pollMs: 1 });
+  const probe = { videoWidth: 1280, videoHeight: 720, videoSec: 6, audioSec: 2.5, audioBytes: 1000 };
+  const r = await pv.lipsync({ video: new Blob([new Uint8Array(64)], { type: "video/mp4" }), audio: new Blob([new Uint8Array(32)], { type: "audio/mpeg" }), seconds: 6, probe });
+  assert.deepEqual(order, ["submit:data", "initiate:video/mp4", "put:video_url.mp4", "initiate:audio/mpeg", "put:audio_url.mp3", "submit:url"]);
+  assert.equal(submits, 2); assert.deepEqual(r.meta.fal_storage_fallback, ["video_url", "audio_url"]); assert.equal(r.meta.request_id, "req_ok"); assert.match(r.meta.first_error, /422/);
+  assert.ok(r.blob instanceof Blob);
+  // URL https sẵn → không upload; lỗi không phải data URI → không fallback
+  assert.equal(isFalDataUriRejection({ status: 413, message: "x" }), true); assert.equal(isFalDataUriRejection({ status: 500, message: "Internal" }), false); assert.equal(isFalDataUriRejection({ status: 422, message: "prompt too long" }), false);
+  const f2 = mockFetch([[/queue\.fal\.run\//, () => J({ detail: "Internal error" }, 500)]]);
+  const pv2 = await createProviders({ registry: reg, profile: "pro-api", keys: { FAL_KEY: FAKE_KEY }, direct: true, fetchImpl: f2, pollMs: 1 });
+  await assert.rejects(pv2.lipsync({ video: new Blob([new Uint8Array(4)], { type: "video/mp4" }), audio: new Blob([new Uint8Array(4)], { type: "audio/mpeg" }), seconds: 6, probe }), /500/);
+  assert.ok(!f2.calls.some((c) => /storage\/upload/.test(c.url)));
+  // initiate trả thiếu file_url → lỗi rõ ràng
+  const f3 = mockFetch([[/initiate$/, () => J({ upload_url: "https://upload.test/x" })]]);
+  await assert.rejects(falStorageUpload({ registry: reg, keys: { FAL_KEY: FAKE_KEY }, direct: true, fetchImpl: f3 }, new Blob([new Uint8Array(1)])), (e) => e.code === "FAL_UPLOAD");
+  assert.ok(reg.providers.fal.hosts.includes("rest.alpha.fal.ai"));
+  const wsrc = await readFile(path.join(ROOT, "worker/src/index.js"), "utf8"); assert.ok(wsrc.includes('"rest.alpha.fal.ai"'), "Worker proxy cho phép host storage");
+});
+
+test("ASR cục bộ: pilot_runner tự phát hiện faster-whisper → gọi tools/pilot/local_asr.py (không còn 'chưa đo')", async () => {
+  const d = await mkdtemp(path.join(tmpdir(), "asrauto-")); const fA = path.join(d, "a.wav");
+  const calls = [];
+  const ex = async (cmd, args) => {
+    calls.push([cmd, ...args]);
+    if (cmd === "ffmpeg") { await (await import("node:fs/promises")).writeFile(args.at(-1), "x"); return { code: 0, stdout: "", stderr: "" }; }
+    if (cmd === "python3" && args[0] === "-c") return { code: 0, stdout: "", stderr: "" };
+    if (cmd === "python3" && args[0] === LOCAL_ASR_SCRIPT) return { code: 0, stdout: JSON.stringify({ text: "Thảo My ơi, đọc truyện chú Kiến nhé!", language: "vi", model: "small", license: "mit" }), stderr: "" };
+    return { code: 1, stdout: "", stderr: "" };
+  };
+  assert.equal(await detectLocalAsr({ exec: ex, env: {} }), true);
+  assert.equal(await detectLocalAsr({ exec: ex, env: { PITOON_LOCAL_ASR_AUTO: "0" } }), false);
+  const r = await runAsr(fA, { expected: "Thảo My ơi, đọc truyện chú Kiến nhé!", names: ["Thảo My"], keywords: ["chú Kiến"], env: {}, exec: ex, registry: reg });
+  assert.equal(r.status, "measured"); assert.match(r.engine, /faster-whisper \(small/); assert.equal(r.word_accuracy, 1); assert.equal(r.names_match_ratio, 1); assert.equal(r.pass, true);
+  const call = calls.find((c) => c[1] === LOCAL_ASR_SCRIPT); assert.deepEqual(call.slice(3), ["--prompt", "Thảo My"]);
+  assert.equal(path.relative(ROOT, LOCAL_ASR_SCRIPT), "tools/pilot/local_asr.py");
+  const r2 = await runAsr(fA, { expected: "x", env: { PITOON_LOCAL_ASR_AUTO: "0" }, exec: ex, registry: reg }); assert.equal(r2.status, "not_measured");
+  const gi = await readFile(path.join(ROOT, ".gitignore"), "utf8"); assert.ok(/\*\.bin|models?\//.test(gi) || !gitFiles.some((f) => /\.(bin|safetensors|pt|onnx)$/.test(f)), "không có trọng số model trong git");
+  assert.deepEqual(gitFiles.filter((f) => /\.(bin|safetensors|pt|ckpt)$/.test(f) || /model\.bin|faster-whisper/.test(f)), []);
+});
+
+const FW = (() => { try { execFileSync("python3", ["-c", "import faster_whisper"], { stdio: "ignore" }); return true; } catch { return false; } })();
+const FILM = "/workspace/ref/pitoon_free/thao_sisters_v2_16x9.mp4";
+const HAS_FILM = (() => { try { execFileSync("test", ["-f", FILM]); return true; } catch { return false; } })();
+test("ASR cục bộ THẬT (faster-whisper small, CPU int8): nhận đúng tiếng Việt từ đoạn thoại phim mẫu (file ngoài repo)", { skip: !(FW && HAS_FFMPEG && HAS_FILM) && "thiếu faster-whisper/ffmpeg/file mẫu", timeout: 300000 }, async () => {
+  const d = await mkdtemp(path.join(tmpdir(), "asrreal-")); const clip = path.join(d, "line.wav");
+  await sh("ffmpeg", ["-y", "-ss", "6.0", "-t", "6.5", "-i", FILM, "-vn", "-ac", "1", "-ar", "16000", clip]);
+  const raw = await sh("python3", [LOCAL_ASR_SCRIPT, clip]);
+  assert.equal(raw.code, 0, raw.stderr.slice(-400)); const j = JSON.parse(raw.stdout);
+  assert.equal(j.language, "vi"); assert.equal(j.license, "mit"); assert.equal(j.model, "small");
+  const r = await runAsr(clip, { expected: "Em ơi, đọc gì mà say thế?", names: [], env: {}, registry: reg });
+  assert.equal(r.status, "measured", JSON.stringify(r)); assert.match(r.engine, /faster-whisper/);
+  // ngưỡng test 6/7 từ (chấp nhận 1 lỗi đồng âm say/xay); ngưỡng phát hành ≥95% vẫn áp dụng trong qc_gate1.json
+  assert.ok(r.word_accuracy >= 0.85, `${r.text} → ${r.word_accuracy}`);
+  assert.match(j.text.normalize("NFC").toLowerCase(), /em ơi/);
 });

@@ -1,7 +1,7 @@
 // LipSync adapter: Kling LipSync audio-to-video qua hàng đợi queue.fal.run (~12 phút/clip, timeout ~16 phút).
 // B8: tiền kiểm tra ràng buộc Kling — video 720–1920 px mỗi cạnh, 2–10s; audio 2–60s, ≤ 5 MB.
 // B2: chi phí = Math.ceil(giây/5)×5×$0,014 ($0,07/khối 5s).
-import { falQueue, gateModel, makeResult, estimateCost, timer, fetchBlob, blobToDataUrl, ProviderError } from "./common.js";
+import { falQueue, withFalUploadFallback, dataUrlToBlob, gateModel, makeResult, estimateCost, timer, fetchBlob, blobToDataUrl, ProviderError } from "./common.js";
 
 const toUrl = async (x) => (x == null ? null : typeof x === "string" ? x : (typeof Blob !== "undefined" && x instanceof Blob) ? await blobToDataUrl(x) : x.url);
 
@@ -64,7 +64,12 @@ export async function lipsync(ctx, opts = {}) {
   const input = ctx.dryRun ? { video_url: "<video>", audio_url: "<audio>" } : { video_url: await toUrl(opts.video), audio_url: await toUrl(opts.audio) };
   if (!ctx.dryRun && (!input.video_url || !input.audio_url)) throw new ProviderError("LipSync cần cả video và file giọng", { code: "MISSING_INPUT" });
   if (ctx.dryRun) return makeResult({ meta: { ...meta, dry_run: true, constraints: C, request: { endpoint: m.endpoint, input, transport: "queue.fal.run submit → status poll" } } });
-  const r = await falQueue(ctx, m.endpoint, input, { pollMs: 10000, timeoutSec: m.poll_timeout_sec || 960, onStatus: opts.onStatus, onSubmit: opts.onSubmit });
+  // Dự phòng: fal từ chối data URI base64 (413/422) → tự upload lên fal storage rồi chạy lại bằng file_url.
+  const asBlob = (x, u) => ((typeof Blob !== "undefined" && x instanceof Blob) ? x : (typeof u === "string" && u.startsWith("data:")) ? dataUrlToBlob(u) : null);
+  const blobs = {}; const vb = asBlob(opts.video, input.video_url), ab = asBlob(opts.audio, input.audio_url);
+  if (vb) blobs.video_url = vb; if (ab) blobs.audio_url = ab;
+  const r = await withFalUploadFallback(ctx, input, blobs, (inp) => falQueue(ctx, m.endpoint, inp, { pollMs: 10000, timeoutSec: m.poll_timeout_sec || 960, onStatus: opts.onStatus, onSubmit: opts.onSubmit }));
+  if (r.uploaded) { meta.fal_storage_fallback = Object.keys(r.uploaded); meta.first_error = r.first_error; meta.first_request_id = r.first_request_id; }
   const url = r.output?.video?.url;
   if (!url) throw new ProviderError("Kling LipSync: không có video trả về", { provider: "fal" });
   const blob = opts.download === false ? null : await fetchBlob(ctx, url);

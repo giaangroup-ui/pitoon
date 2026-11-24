@@ -7,7 +7,7 @@ const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 // Provider → host được phép + cách gắn key upstream. Chỉ những host này mới được proxy (chống SSRF/open proxy).
 export const UPSTREAMS = {
   xai: { hosts: ["api.x.ai"], auth: (k) => ({ Authorization: "Bearer " + k }) },
-  fal: { hosts: ["queue.fal.run", "fal.run"], auth: (k) => ({ Authorization: "Key " + k }) },
+  fal: { hosts: ["queue.fal.run", "fal.run", "rest.alpha.fal.ai"], auth: (k) => ({ Authorization: "Key " + k }) },
   kling: { hosts: ["api.klingai.com"], auth: (k) => ({ Authorization: "Bearer " + k }) },
   minimax: { hosts: ["api.minimax.io"], auth: (k) => ({ Authorization: "Bearer " + k }) },
   vbee: { hosts: ["vbee.vn"], auth: (k) => ({ Authorization: "Bearer " + k }) },

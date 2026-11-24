@@ -117,7 +117,7 @@ export async function callUpstream(ctx, { provider, host, path, method = "POST",
   } else {
     if (!ctx.workerUrl) throw new ProviderError("Chưa có địa chỉ Cloudflare Worker — mở ⚙ Cài đặt để nhập (bắt buộc ở chế độ trả phí do chặn CORS).", { provider, code: "NO_WORKER" });
     url = `${String(ctx.workerUrl).replace(/\/+$/, "")}/proxy/${provider}/${host}/${p}`;
-    hd = { ...headers, "X-Provider-Key": key || "" };
+    hd = { ...nodeOriginHeader(ctx), ...headers, "X-Provider-Key": key || "" };
   }
   if (body !== undefined && !(body instanceof Uint8Array) && !(typeof Blob !== "undefined" && body instanceof Blob) && typeof body !== "string") {
     hd["Content-Type"] = "application/json";
@@ -223,10 +223,57 @@ export function b64ToU8(b64) {
 export const timer = () => { const t0 = now(); return () => Math.round(now() - t0); };
 
 /** Gọi route riêng của Worker (/cf/image, /cf/asr, /jobs/...). */
+/** Origin hợp lệ khi gọi Worker từ Node (không có window.location.origin) — Worker chỉ nhận origin trong allowlist (CORS → 403). */
+export const DEFAULT_WORKER_ORIGIN = "https://giaangroup-ui.github.io";
+export function nodeOriginHeader(ctx = {}) {
+  const inBrowser = typeof window !== "undefined" && window.location && window.location.origin && window.location.origin !== "null";
+  if (inBrowser) return {}; // trình duyệt tự gắn Origin (header cấm, không ghi đè)
+  const env = (typeof process !== "undefined" && process.env) || {};
+  return { Origin: ctx.workerOrigin || env.PITOON_WORKER_ORIGIN || DEFAULT_WORKER_ORIGIN };
+}
+
+/** fal từ chối data URI base64 (payload quá lớn / data URI không hợp lệ)? → dùng fal storage. */
+export function isFalDataUriRejection(e) {
+  if (!e) return false;
+  const msg = String(e.message || "");
+  if (e.status === 413) return true;
+  if (e.status === 422 || e.status === 400 || e.status == null) return /data[ _:-]?ur[il]|base64|payload|too large|entity too large|request body|could not (download|fetch)|invalid (url|uri)|file_url/i.test(msg);
+  return false;
+}
+
+/** Upload Blob lên fal storage: POST rest.alpha.fal.ai/storage/upload/initiate → PUT upload_url → trả file_url. */
+export async function falStorageUpload(ctx, blob, fileName = "upload.bin") {
+  const type = blob.type || "application/octet-stream";
+  const init = await callUpstream(ctx, { provider: "fal", host: "rest.alpha.fal.ai", path: "storage/upload/initiate", body: { content_type: type, file_name: fileName } });
+  if (!init || !/^https:\/\//.test(init.upload_url || "") || !/^https:\/\//.test(init.file_url || "")) throw new ProviderError("fal storage: initiate không trả upload_url/file_url hợp lệ", { provider: "fal", code: "FAL_UPLOAD" });
+  const f = ctx.fetchImpl || globalThis.fetch;
+  let r;
+  try { r = await f(init.upload_url, { method: "PUT", headers: { "Content-Type": type }, body: blob }); }
+  catch (e) { throw new ProviderError(`fal storage: PUT lỗi mạng (${e.message})`, { provider: "fal", code: "FAL_UPLOAD" }); }
+  if (!r.ok) throw new ProviderError(`fal storage: PUT HTTP ${r.status}`, { provider: "fal", status: r.status, code: "FAL_UPLOAD" });
+  return init.file_url;
+}
+
+/**
+ * Chạy job fal với input data URI; nếu fal từ chối data URI (413/422…) → tự upload các Blob lên fal storage và chạy lại bằng file_url.
+ * blobs: { field: Blob } — chỉ các trường đang là data URI mới upload.
+ */
+export async function withFalUploadFallback(ctx, input, blobs, run) {
+  const dataFields = Object.keys(blobs || {}).filter((k) => typeof input[k] === "string" && input[k].startsWith("data:"));
+  try { return { ...(await run(input)), uploaded: null }; }
+  catch (e) {
+    if (!dataFields.length || !isFalDataUriRejection(e)) throw e;
+    const next = { ...input }, uploaded = {};
+    for (const k of dataFields) { const b = blobs[k]; const ext = (b.type.split("/")[1] || "bin").replace("mpeg", "mp3"); next[k] = uploaded[k] = await falStorageUpload(ctx, b, `${k}.${ext}`); }
+    const out = await run(next);
+    return { ...out, uploaded, first_error: e.message, first_request_id: e.request_id || null };
+  }
+}
+
 export async function callWorkerRoute(ctx, route, { method = "POST", body, headers = {}, timeoutMs } = {}) {
   if (!ctx.workerUrl) throw new ProviderError("Chưa có địa chỉ Cloudflare Worker — mở ⚙ Cài đặt để nhập.", { provider: "cf-ai", code: "NO_WORKER" });
   const f = ctx.fetchImpl || globalThis.fetch;
-  const hd = { ...headers };
+  const hd = { ...nodeOriginHeader(ctx), ...headers };
   if (body !== undefined && typeof body === "object" && !(body instanceof Uint8Array) && !(typeof Blob !== "undefined" && body instanceof Blob) && !(typeof FormData !== "undefined" && body instanceof FormData)) { hd["Content-Type"] = "application/json"; body = JSON.stringify(body); }
   const ac = new AbortController(); const to = setTimeout(() => ac.abort(), timeoutMs || ctx.timeoutMs || 120000);
   let r;
