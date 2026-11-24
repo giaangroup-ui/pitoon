@@ -27,7 +27,7 @@ T = {
     "narration_max": 3,      # tối đa 3 câu dẫn
     "sfx_per_s": 0.3,        # mật độ tiếng động
     "duck_db": 4.0,
-    "film_lufs": (-18, -14), # mix phim gốc
+    "film_lufs": (-15, -13), # mix phim gốc — chuẩn duy nhất −14 LUFS ±1 (providers/registry.json)
     "pkg_lufs": (-15, -13),  # bản đăng: −14 ±1 LUFS
     "pkg_tp": -1.0,          # đỉnh thật ≤ −1 dBTP
     "short_max_s": 180,      # Shorts / Reels tới người mới

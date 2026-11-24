@@ -59,7 +59,7 @@ def run(cfg_path, film, report=None, grid_dir=None, json_out=None):
     pr = json.loads(sh("ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", film).stdout)
     v = [x for x in pr["streams"] if x["codec_type"] == "video"][0]; dur = float(pr["format"]["duration"])
     want = cfg.get("qc", {}).get("length", [14, 16])
-    item("Độ phân giải ≥ 1280x720", v["width"] >= 1280 and v["height"] >= 720, f'{v["width"]}x{v["height"]}', 8)
+    item("Độ phân giải ≥ 1280x720 (dọc: ≥ 720x1280)", max(v["width"], v["height"]) >= 1280 and min(v["width"], v["height"]) >= 720, f'{v["width"]}x{v["height"]}', 8)
     item("Độ dài", want[0] <= dur <= want[1], f"{dur:.2f}s (yêu cầu {want[0]}–{want[1]}s)", 8)
     bd = sh("ffmpeg", "-i", film, "-vf", "blackdetect=d=0.2:pix_th=0.1", "-an", "-f", "null", "-").stderr
     item("Không có khung đen", "black_start" not in bd, ";".join(re.findall(r"black_start:\S+ black_end:\S+", bd)), 8)

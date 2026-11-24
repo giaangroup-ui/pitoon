@@ -11,7 +11,13 @@ from stages import T
 import metadata
 FONT = "/usr/share/fonts/truetype/sand-box/google/Be Vietnam Pro/BeVietnamPro-Bold.ttf"
 SAFE = {"top": 288, "bottom": 672, "left": 65, "right": 192}           # khung 1080x1920
-FG_Y = 300                                                          # phim 16:9 đặt trong khung dọc, ngay dưới mép an toàn trên
+FG_Y = 300   # (cũ) không dùng nữa: luật chủ – 9:16 KHÔNG nền mờ, hình chính phủ kín khung (reframe_9x16.py)
+REFRAME = os.path.join(os.path.dirname(H), "studio", "reframe_9x16.py")
+def reframe_v(film, cfg, out_mp4):
+    """9:16 thật: cắt cửa sổ 9:16 theo mặt/người nói từ phim 16:9 (không nền mờ, không viền)."""
+    cuts = sorted({0.0} | {round(float(s_["from"]), 3) for s_ in cfg.get("shots", []) if float(s_.get("from", 0)) > .05})
+    r = run(sys.executable, REFRAME, "--single", film, "--cuts", ",".join(f"{c:g}" for c in cuts), "--out", out_mp4)
+    if r.returncode: raise SystemExit("reframe_9x16 lỗi: " + r.stderr[-800:])
 SUB = {"v": dict(W=1080, H=1920, size=68, ml=SAFE["left"] + 20, mr=SAFE["right"] + 20, mv=SAFE["bottom"] + 8),
        "h": dict(W=1920, H=1080, size=52, ml=120, mr=120, mv=60)}
 def run(*a): return sp.run(a, capture_output=True, text=True)
@@ -39,13 +45,13 @@ def enc(inp, vf, af, out):
             "-c:v", "libx264", "-profile:v", "high", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30",
             "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out)
     if r.returncode: raise SystemExit(r.stderr[-800:])
-def thumbs(film, title, t, out, td):
+def thumbs(film, title, t, out, td, vfilm=None):
     tf = os.path.join(td, "title.txt"); open(tf, "w").write(title)
     fd = os.path.join(td, "fonts"); os.makedirs(fd, exist_ok=True); shutil.copy(FONT, os.path.join(fd, "f.ttf")); ff = os.path.join(fd, "f.ttf")
     dt = lambda size, y: f"drawtext=fontfile={ff}:textfile={tf}:fontsize={size}:fontcolor=white:borderw=8:bordercolor=0x1e2a4a:x=(w-text_w)/2:y={y}"
     run("ffmpeg", "-loglevel", "error", "-y", "-ss", str(t), "-i", film, "-frames:v", "1", "-vf", f"scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,{dt(64, 'h-text_h-48')}", "-q:v", "3", os.path.join(out, "thumb_16x9.jpg"))
-    run("ffmpeg", "-loglevel", "error", "-y", "-ss", str(t), "-i", film, "-frames:v", "1", "-filter_complex",
-        f"split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=0:{FG_Y + 200},{dt(78, SAFE['top'] + 60)}",
+    run("ffmpeg", "-loglevel", "error", "-y", "-ss", str(t), "-i", vfilm or film, "-frames:v", "1", "-vf",
+        f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,{dt(78, SAFE['top'] + 60)}",   # full-frame, no blur
         "-q:v", "3", os.path.join(out, "thumb_9x16.jpg"))
 def export(scene, film, out):
     cfg = json.load(open(scene)); os.makedirs(out, exist_ok=True)
@@ -53,9 +59,13 @@ def export(scene, film, out):
     with tempfile.TemporaryDirectory() as td:
         fd = os.path.join(td, "fonts"); os.makedirs(fd); shutil.copy(FONT, fd)
         ass = write_subs(cfg.get("lines", []), out, td); af = loud_params(film)
-        enc(film, f"[0:v:0]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,ass={ass['h']}:fontsdir={fd}[v]", af, os.path.join(out, "youtube_16x9.mp4"))
-        enc(film, f"[0:v:0]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=20[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=0:{FG_Y},setsar=1,ass={ass['v']}:fontsdir={fd}[v]", af, os.path.join(out, "vertical_9x16.mp4"))
-        thumbs(film, cfg.get("title", "PiToon"), float(cfg.get("thumb_t", min(dur * .4, dur - .5))), out, td)
+        enc(film, f"[0:v:0]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,ass={ass['h']}:fontsdir={fd}[v]", af, os.path.join(out, "youtube_16x9.mp4"))
+        rv = os.path.join(td, "reframed_9x16.mp4"); reframe_v(film, cfg, rv)
+        r = run("ffmpeg", "-loglevel", "error", "-y", "-i", rv, "-i", film, "-filter_complex", f"[0:v:0]setsar=1,ass={ass['v']}:fontsdir={fd}[v]", "-map", "[v]", "-map", "1:a:0?", "-af", af,
+                "-c:v", "libx264", "-profile:v", "high", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", os.path.join(out, "vertical_9x16.mp4"))
+        if r.returncode: raise SystemExit(r.stderr[-800:])
+        thumbs(film, cfg.get("title", "PiToon"), float(cfg.get("thumb_t", min(dur * .4, dur - .5))), out, td, rv)
     json.dump(metadata.gen(cfg, dur=round(dur, 1)), open(os.path.join(out, "metadata.json"), "w"), ensure_ascii=False, indent=1)
     return check(out)
 def check(out):
@@ -76,8 +86,8 @@ def check(out):
         lo, hi = T["pkg_lufs"]
         item(f"{f}: âm lượng −14 LUFS ±1, đỉnh thật ≤ {T['pkg_tp']:g} dBTP", lo <= I <= hi and tp <= T["pkg_tp"], f"{I} LUFS, đỉnh {tp} dBTP")
     s = SUB["v"]; top_of_fg_sub = s["H"] - s["mv"]
-    item("Phụ đề 9:16 trong vùng an toàn (trên 288, dưới 672, trái 65, phải 192 px)", s["ml"] >= SAFE["left"] and s["mr"] >= SAFE["right"] and s["mv"] >= SAFE["bottom"] and FG_Y >= SAFE["top"],
-         f"lề trái {s['ml']}, phải {s['mr']}, đáy chữ cách đáy {s['mv']} px (y ≤ {top_of_fg_sub}); phim bắt đầu y={FG_Y}")
+    item("Phụ đề 9:16 trong vùng an toàn (trên 288, dưới 672, trái 65, phải 192 px)", s["ml"] >= SAFE["left"] and s["mr"] >= SAFE["right"] and s["mv"] >= SAFE["bottom"] and True,
+         f"lề trái {s['ml']}, phải {s['mr']}, đáy chữ cách đáy {s['mv']} px (y ≤ {top_of_fg_sub}); hình phủ kín khung (reframe, không nền mờ)")
     item("Phụ đề rời subs.srt", os.path.exists(os.path.join(out, "subs.srt")) and os.path.getsize(os.path.join(out, "subs.srt")) > 0)
     for f, (w, h) in {"thumb_16x9.jpg": (1280, 720), "thumb_9x16.jpg": (1080, 1920)}.items():
         p = os.path.join(out, f); ok = os.path.exists(p)

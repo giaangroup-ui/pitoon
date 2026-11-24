@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """PiToon free pipeline v3: GenerateVideo clip + character voices + SFX/ambience + mood music -> mp4.
-Usage: python3 pitoon_pipeline.py scene.json      (needs ffmpeg, numpy, edge-tts; piper optional)
+Usage: python3 pitoon_pipeline.py scene.json      (needs ffmpeg, numpy)
+License Gate (providers/registry.json): edge-tts, piper vais1000, mọi kéo pitch/formant đều bị chặn.
 scene.json keys (times in seconds):
   video, out, bpm
   lines:    [{who, voice: child_boy|child_girl|woman|man|grandpa|grandma, emo, text, win:[t0,t1],
-              src: native|edge|piper}]   native = keep the clip's own lip-synced speech (best sync)
+              src: native|file, file, model}]   native = keep the clip's own lip-synced speech (best sync);
+            file = a clean voice file rendered by the app's providers/ layer (model must pass License Gate)
   sfx:      [{t, name, gain}]   name = file in tools/sfx (bark, splash...) or synth:
             whoosh, boing, slide_down, slide_up, pop, twinkle, thud, zip
   ambience: [{name: birds|wind|rain|crickets|wind_synth|rain_synth, gain, from, to}]
-  mood:     [{t, mood: playful|chase|surprise|sad|happy|tense|sneaky}]  (changes snap to the beat)
+  music_file: clean CC0/royalty-free track (optional; no file = no music — no synth music)
   native_gain: level of the clip's own audio outside dialogue (its own barks/splashes)."""
 import json, subprocess as sp, sys, os, wave, tempfile, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from safety_check import check as safety_check
@@ -34,22 +36,17 @@ def add(buf, x, t, g=1.0):
     if 0 <= s < len(buf): buf[s:e] += g * x[:e - s]
 
 # ---------------- voices ----------------
-# character -> (engine voice, pitch Hz, rate %, formant shift). Formant shift (resample + atempo back)
-# turns an adult voice into a convincing child (>1) or elder (<1) instead of just a "pitched" adult.
-VOICE = {"child_boy": ("vi-VN-HoaiMyNeural", 10, 5, 1.13), "child_girl": ("vi-VN-HoaiMyNeural", 20, 5, 1.15),
-         "woman": ("vi-VN-HoaiMyNeural", 0, 0, 1.0), "man": ("vi-VN-NamMinhNeural", 0, 0, 1.0),
-         "grandpa": ("vi-VN-NamMinhNeural", -8, -12, .93), "grandma": ("vi-VN-HoaiMyNeural", -10, -12, .95)}
-EMO = {"neutral": (0, 0, 0), "happy": (8, 8, 5), "cheeky": (10, 10, 5), "excited": (18, 15, 10), "surprised": (8, 20, 10),
-       "scared": (22, 12, 0), "sad": (-15, -10, -10), "angry": (6, -6, 15), "laugh": (12, 18, 10)}
+# Bản chốt Pi Biên Tập 24/11/2026: KHÔNG còn edge-tts, piper (giấy phép chưa rõ) hay kéo pitch/formant giả giọng trẻ em.
+# Giọng thoại chỉ đến từ (a) giọng native khớp môi của clip, hoặc (b) file giọng sạch do lớp providers/ của app tạo,
+# kèm tên model để License Gate kiểm tra.
+import license_gate
 def voice(ln, tmp):
-    v, p0, r0, fs = VOICE.get(ln.get("voice", "man"), VOICE["man"]); r, p, vol = EMO.get(ln.get("emo", "neutral"), EMO["neutral"])
-    if ln.get("src") == "piper":
-        m = os.path.join(HERE, "piper", "vi_VN-vais1000-medium.onnx")
-        sp.run([sys.executable, "-m", "piper", "-m", m, "-f", tmp + ".wav"], input=ln["text"].encode(), check=True, capture_output=True); x = load(tmp + ".wav")
-    else:
-        run("edge-tts", "--voice", v, f"--rate={r0 + r:+d}%", f"--pitch={p0 + p:+d}Hz", f"--volume={vol:+d}%", "--text", ln["text"], "--write-media", tmp + ".mp3"); x = load(tmp + ".mp3")
-    if fs != 1: x = ff(x, f"asetrate={int(SR * fs)},aresample={SR},atempo={1 / fs:.4f}")
-    return trim(x)
+    src = ln.get("src", "native")
+    if src != "file":
+        raise license_gate.LicenseGateError(f"License Gate: nguồn giọng '{src}' bị cấm/không hỗ trợ — chỉ 'native' hoặc 'file' (model qua License Gate)")
+    license_gate.assert_model_allowed(ln.get("model", ""))
+    path = ln["file"] if os.path.isabs(ln["file"]) else os.path.join(os.getcwd(), ln["file"])
+    return trim(load(path))
 def speech_span(a, w0, w1):
     seg = a[int(w0 * SR):int(w1 * SR)]; hop = SR // 50; f = np.fft.rfftfreq(hop * 2, 1 / SR); band = (f > 250) & (f < 3500)
     e = np.array([np.sum(np.abs(np.fft.rfft(seg[i:i + hop * 2] * np.hanning(hop * 2)))[band]) for i in range(0, len(seg) - hop * 2, hop)])
@@ -107,6 +104,10 @@ MOODS = {  # tempo multiplier, chords, melody, instrument
     "sad": (.6, [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], [76, 74, 72, 71, 69, 0, 0, 0], "pad"),
 }
 def music(mood_list, dur, bpm):
+    """LEGACY: nhạc tổng hợp chỉ để dựng lại phim tham chiếu nội bộ thao_sisters_v2 (không phát hành).
+    Sản phẩm dùng music_file CC0/royalty-free. Bật bằng PITOON_LEGACY_REFERENCE=1."""
+    if os.environ.get("PITOON_LEGACY_REFERENCE") != "1":
+        raise license_gate.LicenseGateError("Nhạc synth đã tắt cho sản phẩm — dùng music_file CC0/royalty-free")
     out = np.zeros(int(dur * SR)); beat = 60 / bpm
     ml = sorted(mood_list, key=lambda m: m["t"]); snapped = [dict(m, t=round(m["t"] / beat) * beat) for m in ml]
     for j, m in enumerate(snapped):
@@ -185,7 +186,7 @@ def main(cfg_path):
         if ln.get("src", "native") == "native":
             keep[max(0, a - 2205):b + 4410] = 1; talk[a:b] = 1; print(f"line {j} native voice {s0:.2f}-{s1:.2f}s"); continue
         x = voice(ln, P(f"_l{j}")); x = ff(x, f"atempo={max(.75, min(1.35, len(x) / SR / max(.4, s1 - s0))):.4f}")
-        add(vo, norm(x, .9), s0); talk[a:a + len(x)] = 1; print(f"line {j} {ln.get('src','edge')} voice {s0:.2f}s +{len(x)/SR:.2f}s")
+        add(vo, norm(x, .9), s0); talk[a:a + len(x)] = 1; print(f"line {j} {ln.get('src')} voice {s0:.2f}s +{len(x)/SR:.2f}s")
     sm = lambda x, w: np.convolve(x, np.ones(w) / w, "same")
     keep = np.clip(sm(keep, 2205), 0, 1); talkd = np.clip(sm(talk, SR // 3) * 3, 0, 1)
     # native track: full where we keep its lip-synced speech, else its own SFX at native_gain;
@@ -203,12 +204,16 @@ def main(cfg_path):
     for a in cfg.get("ambience", []):
         f0, f1 = a.get("from", 0), a.get("to", dur); x = ambience(a["name"], f1 - f0); L = len(x); fade = np.minimum(1, np.minimum(np.arange(L), L - np.arange(L)) / (SR * .5))
         add(amb, x * fade, f0, a.get("gain", .15))
-    mus = music(cfg.get("mood", [{"t": 0, "mood": "playful"}]), dur, cfg.get("bpm", 120)) * cfg.get("music_gain", .55)
+    # Nhạc nền: chỉ file CC0/royalty-free (music_file); không có thì không nhạc — không tạo nhạc synth.
+    if cfg.get("music_file"):
+        mf = load(P(cfg["music_file"])); mus = np.resize(mf, n) * cfg.get("music_gain", .55) if len(mf) else np.zeros(n)
+    else:
+        mus = np.zeros(n)
     duck = 1 - .85 * talkd                      # music & ambience step back under every spoken line
     mix = natl + vo + fx * cfg.get("sfx_gain", 1) + amb * (1 - .4 * talkd) + mus * duck
     save(P("_mix.wav"), mix / max(1, np.abs(mix).max()))
     for k, v in {"_stem_voice.wav": natl * keep + vo, "_stem_fx.wav": fx + amb, "_stem_music.wav": mus * duck}.items(): save(P(k), v)
     run("ffmpeg", "-y", "-i", P(cfg["video"]), "-i", P("_mix.wav"), "-map", "0:v:0", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-        "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "48000", "-shortest", P(cfg["out"]))
+        "-af", license_gate.loudnorm_filter(), "-ar", "48000", "-shortest", P(cfg["out"]))
     print("OK", os.path.abspath(P(cfg["out"])))
 if __name__ == "__main__": main([a for a in sys.argv[1:] if not a.startswith("--")][0])

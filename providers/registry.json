@@ -1,0 +1,1033 @@
+{
+  "schema_version": 1,
+  "updated": "2026-11-24",
+  "source_of_truth": "Bản Chốt Kiến Trúc Pi Biên Tập 24/11/2026 (§1–§4) + cập nhật kỹ thuật 2 khóa FAL_KEY + GEMINI_API_KEY. Đổi model = chỉ sửa file này, không sửa lõi app.",
+  "fx_vnd_per_usd": 25990,
+  "default_profile": "free-hybrid",
+  "default_profile_for_release": "pro-api",
+  "audio_standard": {
+    "target_lufs": -14,
+    "lufs_tolerance": 1,
+    "max_true_peak_dbtp": -1.0,
+    "loudnorm_target_tp": -1.5,
+    "loudnorm_lra": 11,
+    "sample_rate": 48000,
+    "note": "Chuẩn duy nhất toàn hệ thống: −14 LUFS (±1 LU), True Peak ≤ −1,0 dBTP. loudnorm đặt TP −1,5 để còn dư 0,5 dB sau mã hóa AAC."
+  },
+  "qc_thresholds": {
+    "content": {
+      "safety_js": true,
+      "llm_review_prompt": "tools/studio/02_kiem_duyet_tre_em.md",
+      "require_moral": true,
+      "ban_third_party_ip": true
+    },
+    "image": {
+      "face_roi_sharpness_vs_sheet_min": 0.8,
+      "face_luma_range": [
+        0.35,
+        0.65
+      ],
+      "crushed_black_luma": 0.06,
+      "crushed_black_max_ratio": 0.05,
+      "motion_film_min": 4.5,
+      "motion_shot_min": 1.2,
+      "max_freeze_s": 1.0,
+      "aspect": "16:9",
+      "keep_face_in_9x16_safe_zone": true,
+      "commercial_allowlist_only": true
+    },
+    "audio": {
+      "asr_word_accuracy_min": 0.95,
+      "character_names_exact": 1.0,
+      "story_keywords_exact": 1.0,
+      "second_asr_on_mismatch": true,
+      "max_hf_energy_ratio_above_8khz": 0.08,
+      "reject_pitch_formant_dsp": true,
+      "reject_edge_tts": true,
+      "laughter_and_animal_on_sfx_track": true,
+      "target_lufs": -14,
+      "lufs_tolerance": 1,
+      "max_true_peak_dbtp": -1.0
+    },
+    "auto_retry": {
+      "max_retries_per_shot": 2,
+      "strategy": [
+        "new_seed",
+        "prompt_refine"
+      ],
+      "manual_alert_after_attempt": 3
+    }
+  },
+  "framing": {
+    "safe_zone_9x16_rule": "COMPOSITION RULE: keep every speaking character's full face and hands inside the central vertical 9:16 safe zone (middle 56% of frame width, 1080/1920 of a 16:9 frame); nothing important near the left/right edges, so a vertical 9:16 crop never cuts a face.",
+    "safe_zone_center_width_ratio": 0.5625,
+    "no_blur_padding": true
+  },
+  "license_policy": {
+    "rule": "Mọi adapter gọi assertModelAllowed() trước khi gửi request. Model không có trong allowlist thương mại, hoặc có nhãn bị chặn, bị từ chối ngay (LicenseGateError).",
+    "allowed_license_tags": [
+      "apache-2.0",
+      "mit",
+      "commercial-api",
+      "commercial-conditional",
+      "cc0",
+      "royalty-free"
+    ],
+    "blocked_license_tags": [
+      "nc",
+      "cc-by-nc",
+      "cc-by-nc-sa",
+      "non-commercial",
+      "gpl-client",
+      "tos-risk",
+      "unknown"
+    ],
+    "gpl_server_only": "GPL-3.0 chỉ được dùng như dịch vụ server tách biệt, không nhúng trong mã app phân phối.",
+    "voice_samples": "Clone giọng chỉ từ mẫu bé thật 3–8s, sạch, không pitch-shift, có văn bản đồng ý của phụ huynh (parent_consent_id bắt buộc).",
+    "props_ip": "Cấm đạo cụ/logo/hình in dính bản quyền thứ ba (vd. hình Powerpuff Girls trên áo/sổ)."
+  },
+  "banned_models": [
+    {
+      "id": "Xenova/mms-tts-vie",
+      "aliases": [
+        "mms-tts-vie",
+        "facebook/mms-tts-vie",
+        "mms-tts"
+      ],
+      "license": "cc-by-nc",
+      "reason": "Meta MMS-TTS: CC-BY-NC 4.0 — cấm thương mại"
+    },
+    {
+      "id": "F5-TTS-Vietnamese",
+      "aliases": [
+        "f5-tts-vn",
+        "f5-tts-vietnamese",
+        "hynt/F5-TTS-Vietnamese-ViVoice"
+      ],
+      "license": "cc-by-nc-sa",
+      "reason": "CC-BY-NC-SA"
+    },
+    {
+      "id": "ZipVoice-Vietnamese-2500h",
+      "aliases": [
+        "zipvoice-vn-2500h",
+        "zipvoice-vietnamese-2500h"
+      ],
+      "license": "cc-by-nc-sa",
+      "reason": "CC-BY-NC-SA"
+    },
+    {
+      "id": "FLUX.1-Kontext-Dev",
+      "aliases": [
+        "black-forest-labs/FLUX.1-Kontext-dev",
+        "flux.1-kontext-dev",
+        "flux-kontext-dev"
+      ],
+      "license": "nc",
+      "reason": "FLUX.1 [dev] Non-Commercial License"
+    },
+    {
+      "id": "FLUX.1-dev",
+      "aliases": [
+        "black-forest-labs/FLUX.1-dev",
+        "flux.1-dev",
+        "flux-1-dev"
+      ],
+      "license": "nc",
+      "reason": "FLUX.1 [dev] Non-Commercial License"
+    },
+    {
+      "id": "FLUX.2-klein-9B",
+      "aliases": [
+        "black-forest-labs/FLUX.2-klein-9B",
+        "flux.2-klein-9b",
+        "flux-2-klein-9b"
+      ],
+      "license": "nc",
+      "reason": "Non-commercial (chỉ bản 4B là Apache-2.0)"
+    },
+    {
+      "id": "FLUX.2-dev",
+      "aliases": [
+        "black-forest-labs/FLUX.2-dev",
+        "flux.2-dev",
+        "flux-2-dev"
+      ],
+      "license": "nc",
+      "reason": "FLUX.2 [dev] Non-Commercial License"
+    },
+    {
+      "id": "LivePortrait",
+      "aliases": [
+        "liveportrait",
+        "KwaiVGI/LivePortrait"
+      ],
+      "license": "nc",
+      "reason": "Phụ thuộc InsightFace (non-commercial)"
+    },
+    {
+      "id": "UNO",
+      "aliases": [
+        "bytedance-research/UNO",
+        "uno-flux"
+      ],
+      "license": "nc",
+      "reason": "Dựa trên FLUX.1-dev (NC)"
+    },
+    {
+      "id": "edge-tts",
+      "aliases": [
+        "edge_tts",
+        "microsoft-edge-read-aloud",
+        "vi-VN-HoaiMyNeural",
+        "vi-VN-NamMinhNeural"
+      ],
+      "license": "tos-risk",
+      "reason": "Rủi ro điều khoản dịch vụ Microsoft Edge Read Aloud"
+    },
+    {
+      "id": "Seed-VC",
+      "aliases": [
+        "seed-vc",
+        "Plachta/Seed-VC"
+      ],
+      "license": "gpl-client",
+      "reason": "GPL-3.0 — cấm nhúng client-side; chỉ được chạy như dịch vụ server tách biệt",
+      "allowed_if": "server_isolated"
+    },
+    {
+      "id": "piper-vi_VN-vais1000",
+      "aliases": [
+        "vi_VN-vais1000-medium",
+        "vais1000"
+      ],
+      "license": "unknown",
+      "reason": "Giấy phép dữ liệu VAIS-1000 chưa xác minh dùng thương mại"
+    }
+  ],
+  "banned_techniques": [
+    {
+      "id": "rubberband",
+      "reason": "Kéo pitch/formant giả giọng trẻ em → méo chipmunk/kim loại"
+    },
+    {
+      "id": "pitch_formant_shift",
+      "aliases": [
+        "asetrate",
+        "formant_shift",
+        "pitch_shift",
+        "voice_setting.pitch!=0"
+      ],
+      "reason": "Mọi DSP đổi cao độ/formant giả giọng"
+    },
+    {
+      "id": "playbackRate_pitch_hack",
+      "aliases": [
+        "playbackRate"
+      ],
+      "reason": "Tăng playbackRate (×1,18/×1,26) giả giọng trẻ em"
+    },
+    {
+      "id": "github_actions_user_render",
+      "reason": "Cấm dùng GitHub Actions làm backend render cho người dùng (GitHub Additional Product Terms)"
+    },
+    {
+      "id": "silent_demo_fallback",
+      "reason": "Cấm tự rơi im lặng về truyện mẫu demoScript() khi LLM lỗi"
+    },
+    {
+      "id": "oscillator_music",
+      "aliases": [
+        "genMusic"
+      ],
+      "reason": "Cấm nhạc synth oscillator kiểu đồ chơi; dùng nhạc CC0/royalty-free"
+    }
+  ],
+  "key_slots": {
+    "FAL_KEY": {
+      "label": "fal.ai API key",
+      "env": "FAL_KEY",
+      "storage": "pt_key_FAL_KEY",
+      "provider": "fal",
+      "recommended": true,
+      "covers": [
+        "image",
+        "video",
+        "tts",
+        "voice_clone",
+        "lipsync"
+      ],
+      "get_url": "https://fal.ai/dashboard/keys"
+    },
+    "GEMINI_API_KEY": {
+      "label": "Google Gemini API key",
+      "env": "GEMINI_API_KEY",
+      "storage": "pt_key_GEMINI_API_KEY",
+      "provider": "gemini",
+      "recommended": true,
+      "covers": [
+        "llm",
+        "tts"
+      ],
+      "get_url": "https://aistudio.google.com/apikey"
+    },
+    "XAI_API_KEY": {
+      "label": "xAI API key (tùy chọn — gọi trực tiếp Grok Imagine 1.5 Lite)",
+      "env": "XAI_API_KEY",
+      "storage": "pt_key_XAI_API_KEY",
+      "provider": "xai",
+      "recommended": false,
+      "covers": [
+        "video"
+      ],
+      "get_url": "https://console.x.ai"
+    },
+    "VBEE_API_KEY": {
+      "label": "Vbee API key (tùy chọn — giọng trẻ em Việt native)",
+      "env": "VBEE_API_KEY",
+      "storage": "pt_key_VBEE_API_KEY",
+      "provider": "vbee",
+      "recommended": false,
+      "covers": [
+        "tts"
+      ],
+      "get_url": "https://vbee.vn"
+    },
+    "ELEVENLABS_API_KEY": {
+      "label": "ElevenLabs API key (chỉ cấu hình Cao cấp)",
+      "env": "ELEVENLABS_API_KEY",
+      "storage": "pt_key_ELEVENLABS_API_KEY",
+      "provider": "elevenlabs",
+      "recommended": false,
+      "covers": [
+        "tts"
+      ],
+      "get_url": "https://elevenlabs.io"
+    }
+  },
+  "recommended_keys": [
+    "FAL_KEY",
+    "GEMINI_API_KEY"
+  ],
+  "providers": {
+    "fal": {
+      "hosts": [
+        "queue.fal.run",
+        "fal.run"
+      ],
+      "auth": "Key",
+      "key_slot": "FAL_KEY",
+      "transport": "fal-queue"
+    },
+    "gemini": {
+      "hosts": [
+        "generativelanguage.googleapis.com"
+      ],
+      "auth": "x-goog-api-key",
+      "key_slot": "GEMINI_API_KEY",
+      "transport": "gemini",
+      "browser_cors": true
+    },
+    "xai": {
+      "hosts": [
+        "api.x.ai"
+      ],
+      "auth": "Bearer",
+      "key_slot": "XAI_API_KEY",
+      "transport": "xai"
+    },
+    "vbee": {
+      "hosts": [
+        "vbee.vn"
+      ],
+      "auth": "Bearer",
+      "key_slot": "VBEE_API_KEY",
+      "transport": "vbee"
+    },
+    "minimax": {
+      "hosts": [
+        "api.minimax.io"
+      ],
+      "auth": "Bearer",
+      "key_slot": "MINIMAX_API_KEY",
+      "transport": "minimax"
+    },
+    "kling": {
+      "hosts": [
+        "api.klingai.com"
+      ],
+      "auth": "Bearer",
+      "key_slot": "KLING_API_KEY",
+      "transport": "kling"
+    },
+    "elevenlabs": {
+      "hosts": [
+        "api.elevenlabs.io"
+      ],
+      "auth": "xi-api-key",
+      "key_slot": "ELEVENLABS_API_KEY",
+      "transport": "elevenlabs"
+    },
+    "cf-ai": {
+      "hosts": [],
+      "auth": "worker-binding",
+      "key_slot": null,
+      "transport": "worker-cf"
+    },
+    "hf-zerogpu": {
+      "hosts": [],
+      "auth": "hf-oauth-user",
+      "key_slot": null,
+      "transport": "gradio-space"
+    },
+    "local": {
+      "hosts": [],
+      "auth": "none",
+      "key_slot": null,
+      "transport": "browser"
+    }
+  },
+  "models": {
+    "gemini-2.5-flash": {
+      "kind": "llm",
+      "provider": "gemini",
+      "endpoint": "v1beta/models/gemini-2.5-flash:generateContent",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_episode_estimate",
+        "usd": 0.02
+      },
+      "free_tier": true,
+      "label": "Gemini 2.5 Flash"
+    },
+    "gemini-3.8-flash-tts": {
+      "kind": "tts",
+      "provider": "gemini",
+      "endpoint": "v1beta/models/gemini-3.8-flash-tts:generateContent",
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_episode_estimate",
+        "usd": 0.05
+      },
+      "free_tier": {
+        "rpm": 3,
+        "rpd": 10
+      },
+      "max_speakers_per_call": 2,
+      "label": "Gemini 3.8 Flash TTS",
+      "voice_roles": {
+        "narrator": "Aoede",
+        "child_girl": "Leda",
+        "child_girl_older": "Kore",
+        "child_girl_younger": "Leda",
+        "child_boy": "Puck",
+        "woman": "Kore",
+        "man": "Charon",
+        "old_man": "Fenrir",
+        "old_woman": "Aoede"
+      }
+    },
+    "fal-ai/flux-2-pro/edit": {
+      "kind": "image",
+      "provider": "fal",
+      "endpoint": "fal-ai/flux-2-pro/edit",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0.075
+      },
+      "max_refs": 9,
+      "min_refs_face_lock": 2,
+      "output": "1920x1080",
+      "label": "FLUX.2 [pro] edit (fal.ai)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "fal-ai/flux-2-pro": {
+      "kind": "image",
+      "provider": "fal",
+      "endpoint": "fal-ai/flux-2-pro",
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0.075,
+        "note": "Ước tính bảo thủ = giá bản edit; xác minh ở Pilot"
+      },
+      "role": "text_to_image_no_ref",
+      "label": "FLUX.2 [pro] text-to-image (thiết kế nhân vật mới khi chưa có ảnh ref)"
+    },
+    "nano-banana-2.1": {
+      "kind": "image",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0.0504,
+        "usd_min": 0.0336
+      },
+      "role": "fallback",
+      "label": "Nano Banana 2.1 (dự phòng — xác minh endpoint ở Pilot)"
+    },
+    "seedream-4.5": {
+      "kind": "image",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0.04
+      },
+      "role": "fallback",
+      "label": "Seedream 4.5 (dự phòng — xác minh endpoint ở Pilot)"
+    },
+    "@cf/black-forest-labs/flux-2-klein-4b": {
+      "kind": "image",
+      "provider": "cf-ai",
+      "endpoint": "/cf/image",
+      "endpoint_verified": true,
+      "license": "apache-2.0",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0
+      },
+      "free_tier": {
+        "neurons_per_day": 10000,
+        "approx_images_1344x768_2refs": 55
+      },
+      "max_ref_px": 512,
+      "label": "FLUX.2 klein 4B (Cloudflare Workers AI, Apache-2.0)"
+    },
+    "xai/grok-imagine-video/v1.5/image-to-video": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": "xai/grok-imagine-video/v1.5/image-to-video",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "native_audio": true,
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03,
+        "plus_per_input_image": 0.01
+      },
+      "resolution": "720p",
+      "estimated_latency_sec": 120,
+      "label": "Grok Imagine Video 1.5 Lite 720p — image-to-video (fal.ai)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "xai/grok-imagine-video/v1.5/reference-to-video": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": "xai/grok-imagine-video/v1.5/reference-to-video",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "native_audio": true,
+      "refs": [
+        1,
+        7
+      ],
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03,
+        "plus_per_input_image": 0.01
+      },
+      "resolution": "720p",
+      "estimated_latency_sec": 150,
+      "label": "Grok Imagine Video 1.5 — reference-to-video 1–7 ảnh ref (fal.ai)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "xai/grok-imagine-video/image-to-video": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": "xai/grok-imagine-video/image-to-video",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "native_audio": true,
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03,
+        "plus_per_input_image": 0.01
+      },
+      "resolution": "720p",
+      "estimated_latency_sec": 120,
+      "label": "Grok Imagine Video — image-to-video (fal.ai)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "grok-imagine-video-1.5-lite": {
+      "kind": "video",
+      "provider": "xai",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "native_audio": true,
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03,
+        "plus_per_input_image": 0.01
+      },
+      "resolution": "720p",
+      "requires_key": "XAI_API_KEY",
+      "label": "Grok Imagine Video 1.5 Lite — gọi trực tiếp xAI (tùy chọn, xác minh endpoint ở Pilot)"
+    },
+    "ltx-2.3-fast": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03
+      },
+      "role": "pilot_control",
+      "label": "LTX-2.3 Fast (đối chứng Pilot — xác minh endpoint)"
+    },
+    "hailuo-2.3-fast": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.032
+      },
+      "role": "pilot_control",
+      "label": "Hailuo 2.3 Fast (đối chứng Pilot — xác minh endpoint)"
+    },
+    "fal-ai/minimax/speech-2.6-hd": {
+      "kind": "tts",
+      "provider": "fal",
+      "endpoint": "fal-ai/minimax/speech-2.6-hd",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_1k_chars",
+        "usd": 0.1
+      },
+      "params": {
+        "language_boost": "Vietnamese",
+        "pause_syntax": "<#x#>",
+        "pronunciation_dict": true
+      },
+      "label": "MiniMax Speech 2.6 HD (fal.ai)",
+      "voice_roles": {
+        "child_girl": "Lovely_Girl",
+        "child_girl_older": "Lively_Girl",
+        "child_girl_younger": "Lovely_Girl",
+        "child_boy": "Decent_Boy",
+        "narrator": "Calm_Woman",
+        "woman": "Wise_Woman",
+        "man": "Patient_Man",
+        "old_man": "Elegant_Man",
+        "old_woman": "Abbess"
+      },
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "fal-ai/minimax/voice-clone": {
+      "kind": "voice_clone",
+      "provider": "fal",
+      "endpoint": "fal-ai/minimax/voice-clone",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_call",
+        "usd": null,
+        "note": "Chưa xác minh giá — đo ở Pilot"
+      },
+      "requires": [
+        "parent_consent_id",
+        "real_child_sample_3_8s"
+      ],
+      "label": "MiniMax Voice Clone (fal.ai, chỉ mẫu bé thật có đồng ý phụ huynh)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "vbee": {
+      "kind": "tts",
+      "provider": "vbee",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_1k_chars",
+        "usd": 0.0157,
+        "note": "49.000đ / 120.000 ký tự"
+      },
+      "requires_key": "VBEE_API_KEY",
+      "label": "Vbee — giọng trẻ em Việt native (tùy chọn, xác minh endpoint ở Pilot)"
+    },
+    "vieneu-v3-turbo": {
+      "kind": "tts",
+      "provider": "hf-zerogpu",
+      "endpoint": "nam194/VieNeu-TTS-v3-Turbo",
+      "endpoint_verified": true,
+      "license": "apache-2.0",
+      "pricing": {
+        "unit": "per_1k_chars",
+        "usd": 0
+      },
+      "requires": [
+        "parent_consent_id",
+        "real_child_sample_3_8s"
+      ],
+      "label": "VieNeu-TTS v3 Turbo (Apache-2.0, clone mẫu bé thật có đồng ý phụ huynh)"
+    },
+    "elevenlabs-v4": {
+      "kind": "tts",
+      "provider": "elevenlabs",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_episode_estimate",
+        "usd": null,
+        "note": "Bản chốt chỉ nêu tổng cấu hình Cao cấp (~$48/tập 3p, hoặc ~$86 với Grok 1080p) — đơn giá xác minh khi mở cấu hình này"
+      },
+      "requires_key": "ELEVENLABS_API_KEY",
+      "label": "ElevenLabs v4 (Cao cấp)"
+    },
+    "fal-ai/kling-video/lipsync/audio-to-video": {
+      "kind": "lipsync",
+      "provider": "fal",
+      "endpoint": "fal-ai/kling-video/lipsync/audio-to-video",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_5s_block",
+        "usd": 0.014,
+        "note": "Theo cập nhật Pi Biên Tập: $0,014/5s. Bản chốt §1 tính $0,014/s — chênh lệch phải đo hóa đơn thật ở Pilot."
+      },
+      "clip_len_s": [
+        2,
+        10
+      ],
+      "estimated_latency_sec": 720,
+      "poll_timeout_sec": 960,
+      "label": "Kling LipSync audio-to-video (fal.ai, ~12 phút/clip)",
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+    },
+    "omnihuman-1.5": {
+      "kind": "lipsync",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_episode_estimate",
+        "usd": null,
+        "note": "Bản chốt chỉ nêu tổng cấu hình Cao cấp (~$48/tập 3p, hoặc ~$86 với Grok 1080p) — đơn giá xác minh khi mở cấu hình này"
+      },
+      "label": "OmniHuman 1.5 (Cao cấp, 60s cận mặt)"
+    },
+    "@cf/openai/whisper-large-v3-turbo": {
+      "kind": "asr",
+      "provider": "cf-ai",
+      "endpoint": "/cf/asr",
+      "endpoint_verified": true,
+      "license": "mit",
+      "pricing": {
+        "unit": "per_minute",
+        "usd": 0.0005
+      },
+      "label": "Whisper large-v3-turbo (Cloudflare Workers AI)"
+    },
+    "nano-banana-pro": {
+      "kind": "image",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_image",
+        "usd": null,
+        "note": "Bản chốt chỉ nêu tổng cấu hình Cao cấp (~$48/tập 3p, hoặc ~$86 với Grok 1080p) — đơn giá xác minh khi mở cấu hình này"
+      },
+      "label": "Nano Banana Pro (Cao cấp)"
+    },
+    "kling-o1-1080p": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "pricing": {
+        "unit": "per_second",
+        "usd": null,
+        "note": "Bản chốt chỉ nêu tổng cấu hình Cao cấp (~$48/tập 3p, hoặc ~$86 với Grok 1080p) — đơn giá xác minh khi mở cấu hình này"
+      },
+      "resolution": "1080p",
+      "label": "Kling O1 1080p (Cao cấp)"
+    },
+    "grok-imagine-video-1.5": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": null,
+      "endpoint_verified": false,
+      "license": "commercial-api",
+      "native_audio": true,
+      "pricing": {
+        "unit": "per_second",
+        "usd": null,
+        "note": "Bản chốt chỉ nêu tổng cấu hình Cao cấp (~$48/tập 3p, hoặc ~$86 với Grok 1080p) — đơn giá xác minh khi mở cấu hình này"
+      },
+      "resolution": "1080p",
+      "label": "Grok Imagine Video 1.5 1080p native audio (Cao cấp, tùy chọn)"
+    },
+    "ltx-2-turbo-space": {
+      "kind": "video",
+      "provider": "hf-zerogpu",
+      "endpoint": "alexnasa/ltx-2-TURBO",
+      "endpoint_verified": true,
+      "license": "commercial-conditional",
+      "license_note": "LTX-2 Community License: miễn phí thương mại khi doanh thu < 10 triệu USD/năm",
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0
+      },
+      "quota": {
+        "zerogpu_s_per_day": 300,
+        "request_s_per_dialogue_clip": 105,
+        "max_dialogue_clips_per_day": 2
+      },
+      "label": "LTX-2 TURBO (ZeroGPU, tối đa 2 shot thoại/ngày)"
+    },
+    "wan2.2-lightning-space": {
+      "kind": "video",
+      "provider": "hf-zerogpu",
+      "endpoint": "Saravutw/WAN2.2_I2V_LIGHTNING_4-8step_custom",
+      "endpoint_verified": true,
+      "license": "apache-2.0",
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0
+      },
+      "label": "Wan2.2 Lightning I2V (ZeroGPU, Apache-2.0)"
+    },
+    "parallax-2.5d": {
+      "kind": "motion",
+      "provider": "local",
+      "endpoint": null,
+      "endpoint_verified": true,
+      "license": "mit",
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0
+      },
+      "label": "Chuyển động camera/parallax 2.5D trong trình duyệt (0đ)"
+    }
+  },
+  "profiles": {
+    "free-hybrid": {
+      "label": "Bản nháp xem trước (Animatic — 0đ)",
+      "short": "Bản nháp xem trước — 0đ, không dùng phát hành",
+      "release_ready": false,
+      "draft_watermark": "BẢN NHÁP XEM TRƯỚC — KHÔNG DÙNG PHÁT HÀNH",
+      "cost_vnd_per_episode_3min": 0,
+      "time_per_episode_3min": "45–90 phút",
+      "keys": {
+        "required": [
+          "GEMINI_API_KEY"
+        ],
+        "optional": []
+      },
+      "needs_worker": true,
+      "stages": {
+        "llm": {
+          "primary": "gemini-2.5-flash"
+        },
+        "image": {
+          "primary": "@cf/black-forest-labs/flux-2-klein-4b"
+        },
+        "motion": {
+          "primary": "parallax-2.5d",
+          "hero_shots": [
+            "ltx-2-turbo-space",
+            "wan2.2-lightning-space"
+          ],
+          "max_hero_shots": 4
+        },
+        "tts": {
+          "primary": "gemini-3.8-flash-tts",
+          "alternates": [
+            "vieneu-v3-turbo"
+          ]
+        },
+        "video": {
+          "primary": "parallax-2.5d"
+        },
+        "lipsync": {
+          "primary": null
+        },
+        "asr": {
+          "primary": "@cf/openai/whisper-large-v3-turbo"
+        }
+      }
+    },
+    "pro-api": {
+      "label": "Chuẩn thị trường (BYOK — ~407.000đ/tập 3 phút)",
+      "short": "Chuẩn thị trường — mặc định cho thành phẩm phát hành, ~407kđ/tập 3p",
+      "release_ready": true,
+      "default_for_release": true,
+      "cost_usd_per_episode_3min": 15.7,
+      "cost_vnd_per_episode_3min": 407000,
+      "cost_usd_per_episode_5min": 26,
+      "time_per_episode_3min": "10–20 phút (8 tác vụ song song — đo ở Pilot)",
+      "keys": {
+        "required": [
+          "FAL_KEY",
+          "GEMINI_API_KEY"
+        ],
+        "optional": [
+          "XAI_API_KEY",
+          "VBEE_API_KEY"
+        ]
+      },
+      "needs_worker": true,
+      "separate_sfx": true,
+      "stages": {
+        "llm": {
+          "primary": "gemini-2.5-flash"
+        },
+        "image": {
+          "primary": "fal-ai/flux-2-pro/edit",
+          "alternates": [
+            "nano-banana-2.1",
+            "seedream-4.5",
+            "fal-ai/flux-2-pro"
+          ],
+          "min_refs_face_lock": 2,
+          "safe_zone_9x16": true,
+          "text_to_image": "fal-ai/flux-2-pro"
+        },
+        "tts": {
+          "primary": "fal-ai/minimax/speech-2.6-hd",
+          "alternates": [
+            "vbee",
+            "gemini-3.8-flash-tts",
+            "vieneu-v3-turbo"
+          ],
+          "voice_clone": "fal-ai/minimax/voice-clone",
+          "separate_sfx": true
+        },
+        "video": {
+          "primary": "xai/grok-imagine-video/v1.5/image-to-video",
+          "alternates": [
+            "xai/grok-imagine-video/v1.5/reference-to-video",
+            "xai/grok-imagine-video/image-to-video",
+            "grok-imagine-video-1.5-lite"
+          ],
+          "pilot_controls": [
+            "ltx-2.3-fast",
+            "hailuo-2.3-fast"
+          ]
+        },
+        "lipsync": {
+          "primary": "fal-ai/kling-video/lipsync/audio-to-video"
+        },
+        "asr": {
+          "primary": "@cf/openai/whisper-large-v3-turbo"
+        }
+      },
+      "episode_model": {
+        "shots": 42,
+        "seconds": 180,
+        "retry_factor": 1.3,
+        "keyframes": 55,
+        "video_seconds": 273,
+        "dialogue_shots": 26,
+        "lipsync_seconds": 169,
+        "character_sheets": 8,
+        "character_sheet_usd_total": 0.36,
+        "dialogue_chars": 5900,
+        "note": "Bản chốt §1: ~$15,7 (Gemini TTS $0,05 + LipSync tính $0,014/s). Đơn giá cập nhật (MiniMax $0,10/1K ký tự, Kling $0,014/5s) cho ~$14,6 — chốt bằng hóa đơn thật ở Pilot."
+      }
+    },
+    "flagship": {
+      "label": "Cao cấp (BYOK — ~1,25 triệu đ/tập 3 phút)",
+      "short": "Cao cấp — ~1,25 triệu đ/tập 3p",
+      "release_ready": true,
+      "cost_usd_per_episode_3min": 48,
+      "cost_vnd_per_episode_3min": 1250000,
+      "alt_cost_usd_per_episode_3min_grok_1080p": 86,
+      "keys": {
+        "required": [
+          "FAL_KEY",
+          "GEMINI_API_KEY",
+          "ELEVENLABS_API_KEY"
+        ],
+        "optional": [
+          "XAI_API_KEY"
+        ]
+      },
+      "needs_worker": true,
+      "separate_sfx": true,
+      "stages": {
+        "llm": {
+          "primary": "gemini-2.5-flash"
+        },
+        "image": {
+          "primary": "nano-banana-pro",
+          "min_refs_face_lock": 2,
+          "safe_zone_9x16": true
+        },
+        "tts": {
+          "primary": "elevenlabs-v4",
+          "separate_sfx": true
+        },
+        "video": {
+          "primary": "kling-o1-1080p",
+          "alternates": [
+            "grok-imagine-video-1.5"
+          ]
+        },
+        "lipsync": {
+          "primary": "omnihuman-1.5"
+        },
+        "asr": {
+          "primary": "@cf/openai/whisper-large-v3-turbo"
+        }
+      }
+    }
+  },
+  "sfx_policy": {
+    "separate_sfx": true,
+    "laughter": [
+      "hì hì",
+      "hi hi",
+      "ha ha",
+      "hí hí",
+      "hehe",
+      "hihi",
+      "haha",
+      "khúc khích"
+    ],
+    "animal": {
+      "ộp ộp": "frog",
+      "meo meo": "cat",
+      "gâu gâu": "dog",
+      "ò ó o": "rooster",
+      "cục tác": "hen",
+      "chít chít": "mouse",
+      "be be": "goat",
+      "ụt ịt": "pig",
+      "quác quác": "duck"
+    }
+  },
+  "music_library": {
+    "policy": "Chỉ nạp nhạc CC0/royalty-free có ghi nguồn; không có nhạc sạch thì phim không nhạc nền (không tạo nhạc oscillator).",
+    "moods": [
+      "playful",
+      "happy",
+      "calm",
+      "surprise",
+      "sad",
+      "adventure"
+    ],
+    "tracks": []
+  }
+}

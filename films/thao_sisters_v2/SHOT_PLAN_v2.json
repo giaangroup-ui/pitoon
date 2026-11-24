@@ -93,7 +93,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A01"
   },
   {
    "id": "A02",
@@ -119,7 +120,8 @@
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A02"
   },
   {
    "id": "A03",
@@ -135,7 +137,7 @@
    "emo": "cheeky",
    "line": {
     "who": "Thảo Nguyên",
-    "text": "My ơi, đọc gì mà say thế?",
+    "text": "Em ơi, đọc gì mà say thế?",
     "src": "native",
     "fallback": "edge"
    },
@@ -143,12 +145,14 @@
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png"
    ],
-   "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao Nguyen leans in with a mischievous grin, wiggles eyebrows above her black glasses. Thảo Nguyên speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"My ơi, đọc gì mà say thế?\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
+   "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao Nguyen leans in with a mischievous grin, wiggles eyebrows above her black glasses. Thảo Nguyên speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Em ơi, đọc gì mà say thế?\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A03c",
+   "regen_note": "A03b still said 'Mai'; A03c (line changed to avoid the name) chosen 23/11"
   },
   {
    "id": "A04",
@@ -179,7 +183,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A04"
   },
   {
    "id": "A05",
@@ -207,7 +212,8 @@
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A05"
   },
   {
    "id": "A06",
@@ -233,7 +239,8 @@
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A06"
   },
   {
    "id": "A07",
@@ -260,7 +267,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A07b"
   },
   {
    "id": "A08",
@@ -291,7 +299,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A08"
   },
   {
    "id": "A09",
@@ -320,7 +329,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A09"
   },
   {
    "id": "A10",
@@ -348,7 +358,8 @@
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A10"
   },
   {
    "id": "A11",
@@ -381,7 +392,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A11"
   },
   {
    "id": "A12",
@@ -410,7 +422,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A12"
   },
   {
    "id": "A13",
@@ -439,7 +452,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A13"
   },
   {
    "id": "A14",
@@ -470,7 +484,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A14"
   },
   {
    "id": "A15",
@@ -486,7 +501,7 @@
    "emo": "excited",
    "line": {
     "who": "Thảo My",
-    "text": "Oa, tranh đẹp quá!",
+    "text": "Ôi, tranh vẽ đẹp quá!",
     "src": "native",
     "fallback": "edge"
    },
@@ -496,12 +511,13 @@
    "refs": [
     "../thao_sisters/bible/thao_my_model_sheet.png"
    ],
-   "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao My gasps with sparkling eyes, hands on cheeks. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Oa, tranh đẹp quá!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
+   "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao My gasps with sparkling eyes, hands on cheeks. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Ôi, tranh vẽ đẹp quá!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A15b"
   },
   {
    "id": "A16",
@@ -530,7 +546,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A16"
   },
   {
    "id": "A17",
@@ -559,7 +576,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A17"
   },
   {
    "id": "A18",
@@ -590,7 +608,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A18"
   },
   {
    "id": "A19",
@@ -619,7 +638,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A19"
   },
   {
    "id": "A20",
@@ -648,7 +668,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A20b"
   },
   {
    "id": "A21",
@@ -681,7 +702,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A21"
   },
   {
    "id": "A22",
@@ -710,7 +732,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A22"
   },
   {
    "id": "A23",
@@ -741,7 +764,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A23"
   },
   {
    "id": "A24",
@@ -774,7 +798,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A24"
   },
   {
    "id": "A25",
@@ -803,7 +828,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A25b"
   },
   {
    "id": "A26",
@@ -834,7 +860,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A26"
   },
   {
    "id": "A27",
@@ -861,7 +888,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A27"
   },
   {
    "id": "A28",
@@ -894,7 +922,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A28"
   },
   {
    "id": "A29",
@@ -923,7 +952,8 @@
     "duration": 6,
     "use_s": 2.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A29"
   },
   {
    "id": "A30",
@@ -954,7 +984,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A30"
   },
   {
    "id": "A31",
@@ -983,7 +1014,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A31"
   },
   {
    "id": "A32",
@@ -1016,7 +1048,8 @@
     "duration": 6,
     "use_s": 3,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A32"
   },
   {
    "id": "A33",
@@ -1047,7 +1080,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A33b"
   },
   {
    "id": "A34",
@@ -1083,7 +1117,8 @@
     "duration": 6,
     "use_s": 3.5,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A34"
   },
   {
    "id": "A35",
@@ -1114,7 +1149,8 @@
     "duration": 6,
     "use_s": 4,
     "chain_from_prev_last_frame": true
-   }
+   },
+   "clip": "A35"
   }
  ]
 }

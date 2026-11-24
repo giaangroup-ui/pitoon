@@ -717,22 +717,12 @@
     }
   }
 
-  async function silentWav(sec) {
-    var sr = 22050, n = Math.max(1, Math.floor(sr * (sec || 0.6)));
-    var ctx = new OfflineAudioContext(1, n, sr);
-    return wav(await ctx.startRendering());
-  }
-
   async function voiceSafe(sh) {
+    // Không còn chèn im lặng thay giọng khi lỗi: báo lỗi rõ để người dùng sửa key/kết nối (Bản chốt Pi Biên Tập).
     try {
       await genVoice(sh);
     } catch (err) {
-      var d = Math.max(1, sh.dur || 6);
-      await setB("a_" + sh.id, await silentWav(d));
-      sh.aud = "a_" + sh.id;
-      sh.adur = d;
-      save();
-      return err.message || "fallback";
+      throw new Error((t("Lồng tiếng") || "Lồng tiếng") + ": " + (typeof aiErr === "function" ? aiErr(err).message : err.message));
     }
     return "";
   }
@@ -800,14 +790,9 @@
       if (voiceWarn) paintStage("long_tieng", "xong", (t("Giọng tạm thời") + " — " + voiceWarn).slice(0, 160));
 
       await runStage("am_thanh", async function () {
-        if (!P.music) {
-          var sec = Math.max(16, Math.round(P.shots.reduce(function (a, s) { return a + (s.dur || 8); }, 0)));
-          await setB("m_" + P.id, await genMusic(Math.min(48, sec)));
-          P.music = "m_" + P.id;
-          P.mvol = P.mvol || 15;
-          save();
-        }
-      }, t("Đã có nhạc nền vui"));
+        // Không tự tạo nhạc synth: chỉ dùng nhạc CC0/royalty-free người dùng đã nạp, không có thì phim không nhạc nền.
+        if (P.music) { P.mvol = P.mvol || 15; save(); }
+      }, P.music ? t("Đã có nhạc nền sạch") : t("Không nhạc nền (chưa nạp nhạc CC0/royalty-free)"));
 
       await runStage("dung_phim", async function () {
         log(t("AI Dựng") + "…", 0);
@@ -924,7 +909,7 @@
       lines: lines,
       sfx: sfx,
       qc: {line_words: 10, sfx_per_s: 0.3, shot_len: [2.5, 10]},
-      note: "Phim hoạt hình thật (cử động, khớp miệng, edge-tts, nhạc + tiếng động) chạy trên máy xưởng: tools/pitoon_pipeline.py và tools/line/studio_runner.py. File này tương thích SHOT_PLAN / scene.json.",
+      note: "Giọng, ảnh, video do app PiToon tạo qua providers/registry.json (License Gate). Lắp ghép trên máy xưởng: tools/pitoon_pipeline.py và tools/line/studio_runner.py. File này tương thích SHOT_PLAN / scene.json.",
       source: (P.work && P.work.source) || "",
       created: new Date().toISOString()
     };

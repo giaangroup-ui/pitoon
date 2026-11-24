@@ -5,7 +5,7 @@ SAY='{who} speaks this Vietnamese line clearly with visible lip-synced mouth mov
 S=[
 ("A01","S01","cafe_rain","TN,TM","wide establishing, slow dolly-in through rainy window","Raindrops run down the cafe window; inside, warm light. Little bell over door swings.",None,None,"calm","rain_window,cafe_murmur,bell",3),
 ("A02","S01","cafe_rain","TM","medium close-up","Thao My reads a picture book, totally focused, tongue slightly out in concentration, turns a page.",None,None,"focused","page",2.5),
-("A03","S01","cafe_rain","TN","close-up","Thao Nguyen leans in with a mischievous grin, wiggles eyebrows above her black glasses.","Thảo Nguyên","My ơi, đọc gì mà say thế?","cheeky","",3),
+("A03","S01","cafe_rain","TN","close-up","Thao Nguyen leans in with a mischievous grin, wiggles eyebrows above her black glasses.","Thảo Nguyên","Em ơi, đọc gì mà say thế?","cheeky","",3),
 ("A04","S01","cafe_rain","TM","close-up","Thao My puffs her cheeks, pushes up her pink glasses, then can't hold it and bursts into giggles.","Thảo My","Bí mật! Chị đừng phá em!","cheeky","giggle",3),
 ("A05","S01","cafe_rain","TN,TM","two-shot","Both sisters laugh together, Thao Nguyen ruffles My's bangs.",None,None,"happy","laugh_kids",2.5),
 ("A06","S02","cafe_porch","TM","over-shoulder through glass","Thao My stops laughing, notices something outside, her smile fades softly, head tilts.",None,None,"curious","rain_soft",2.5),
@@ -17,7 +17,7 @@ S=[
 ("A12","S03","cafe_porch","Khang","close-up","Khang receives the bun with both hands, surprised, then a small grateful smile.","Khang","Cảm ơn bạn. Mình là Khang.","grateful","",3.5),
 ("A13","S03","cafe_porch","TN","close-up","Thao Nguyen waves friendly with a big smile.","Thảo Nguyên","Mình là Nguyên, chị của My!","happy","",3),
 ("A14","S04","cafe_porch","Khang,TN,TM","insert close-up on hands","Khang opens an old notebook showing a crayon drawing of a school with a flag; the sisters lean in.",None,None,"wonder","page,chime_soft",3),
-("A15","S04","cafe_porch","TM","close-up","Thao My gasps with sparkling eyes, hands on cheeks.","Thảo My","Oa, tranh đẹp quá!","excited","sparkle",2.5),
+("A15","S04","cafe_porch","TM","close-up","Thao My gasps with sparkling eyes, hands on cheeks.","Thảo My","Ôi, tranh vẽ đẹp quá!","excited","sparkle",2.5),
 ("A16","S04","cafe_porch","Khang","close-up","Khang looks down at his drawing, a quiet hopeful longing, then up.","Khang","Mình mong được đi học lại.","sad_hope","",3.5),
 ("A17","S04","cafe_porch","TN","medium","Thao Nguyen puts a hand on her heart, determined and kind.","Thảo Nguyên","Tụi mình sẽ nhờ mẹ giúp!","determined","",3),
 ("A18","S05","home_living","Me,TN,TM","medium three-shot","At home on the sofa, the sisters tell Mom excitedly, hands moving; Mom listens and hugs them.",None,None,"warm","clock_tick,sofa",3),

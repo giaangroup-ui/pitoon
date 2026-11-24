@@ -19,3 +19,28 @@ films/**/export/
 films/**/scenes/
 films/**/clips/
 films/**/voice_test/
+
+# Pha 0 (Pi Biên Tập 24/11/2026): chặn media nặng, output render, backup, build tool
+films/**/assembly/
+films/**/motion/
+films/**/clips/
+films/**/export/
+films/**/voice_test/
+*.bak*
+*.mp4
+*.mov
+*.webm
+*.mkv
+films/**/*.wav
+!films/thao_sisters/audio/voices/*.wav
+node_modules/
+.wrangler/
+worker/.dev.vars
+.env
+.env.*
+tools/pilot/out/
+# Mô hình nhận diện mặt: chỉ commit YuNet (MIT, 228 KB) + BlazeFace short (Apache-2.0, 228 KB).
+# sface.onnx (37 MB, tùy chọn) tự tải khi chạy reframe_9x16.py — không đưa vào repo/Pages.
+tools/studio/models/sface.onnx
+tools/studio/models/*.onnx
+!tools/studio/models/yunet.onnx
