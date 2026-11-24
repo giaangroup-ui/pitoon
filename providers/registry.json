@@ -405,7 +405,7 @@
       "kind": "tts",
       "provider": "gemini",
       "endpoint": "v1beta/models/gemini-3.8-flash-tts:generateContent",
-      "endpoint_verified": false,
+      "endpoint_verified": true,
       "license": "commercial-api",
       "pricing": {
         "unit": "per_episode_estimate",
@@ -427,6 +427,13 @@
         "man": "Charon",
         "old_man": "Fenrir",
         "old_woman": "Aoede"
+      },
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026) — non-streaming trả sẵn WAV (RIFF); voiceConfig.voice; multi-speaker = 1 part/lượt thoại + speechMetadata.speaker, đúng 2 người nói",
+      "speech_schema": {
+        "voice_field": "voiceConfig.voice",
+        "multi_speaker": "parts[].speechMetadata.speaker",
+        "exact_speakers_multi": 2,
+        "output": "WAV (RIFF) hoặc PCM L16 24 kHz — adapter tự nhận dạng magic bytes RIFF, không bọc WAV 2 lần"
       }
     },
     "fal-ai/flux-2-pro/edit": {
@@ -443,7 +450,12 @@
       "min_refs_face_lock": 2,
       "output": "1920x1080",
       "label": "FLUX.2 [pro] edit (fal.ai)",
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live",
+      "params": {
+        "num_images": false,
+        "seed": true,
+        "note": "Không gửi num_images (schema không nhận) — mặc định 1 ảnh"
+      }
     },
     "fal-ai/flux-2-pro": {
       "kind": "image",
@@ -457,7 +469,12 @@
         "note": "Ước tính bảo thủ = giá bản edit; xác minh ở Pilot"
       },
       "role": "text_to_image_no_ref",
-      "label": "FLUX.2 [pro] text-to-image (thiết kế nhân vật mới khi chưa có ảnh ref)"
+      "label": "FLUX.2 [pro] text-to-image (thiết kế nhân vật mới khi chưa có ảnh ref)",
+      "params": {
+        "num_images": false,
+        "seed": true,
+        "note": "Không gửi num_images (schema không nhận) — mặc định 1 ảnh"
+      }
     },
     "nano-banana-2.1": {
       "kind": "image",
@@ -503,6 +520,32 @@
       "max_ref_px": 512,
       "label": "FLUX.2 klein 4B (Cloudflare Workers AI, Apache-2.0)"
     },
+    "xai/grok-imagine-video/v1.5/lite/image-to-video": {
+      "kind": "video",
+      "provider": "fal",
+      "endpoint": "xai/grok-imagine-video/v1.5/lite/image-to-video",
+      "endpoint_verified": true,
+      "license": "commercial-api",
+      "native_audio": true,
+      "params": {
+        "generate_audio": "explicit",
+        "seed": false,
+        "note": "Luôn gửi generate_audio tường minh: true = Nhánh A thoại bản địa; false = Nhánh B (giọng TTS + Kling) và cảnh không thoại. Không gửi seed (ngoài schema)."
+      },
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.03,
+        "by_resolution": {
+          "720p": 0.03
+        },
+        "plus_per_input_image": 0.01,
+        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
+      },
+      "resolution": "720p",
+      "estimated_latency_sec": 120,
+      "label": "Grok Imagine Video 1.5 Lite 720p — image-to-video (fal.ai) · $0,03/s + $0,01/ảnh",
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)"
+    },
     "xai/grok-imagine-video/v1.5/image-to-video": {
       "kind": "video",
       "provider": "fal",
@@ -510,15 +553,24 @@
       "endpoint_verified": true,
       "license": "commercial-api",
       "native_audio": true,
+      "params": {
+        "generate_audio": "explicit",
+        "seed": false,
+        "note": "Luôn gửi generate_audio tường minh: true = Nhánh A thoại bản địa; false = Nhánh B (giọng TTS + Kling) và cảnh không thoại. Không gửi seed (ngoài schema)."
+      },
       "pricing": {
         "unit": "per_second",
-        "usd": 0.03,
-        "plus_per_input_image": 0.01
+        "usd": 0.14,
+        "by_resolution": {
+          "720p": 0.14
+        },
+        "plus_per_input_image": 0,
+        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
       },
       "resolution": "720p",
       "estimated_latency_sec": 120,
-      "label": "Grok Imagine Video 1.5 Lite 720p — image-to-video (fal.ai)",
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "label": "Grok Imagine Video 1.5 (bản đầy đủ) 720p — image-to-video (fal.ai) · $0,14/s",
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)"
     },
     "xai/grok-imagine-video/v1.5/reference-to-video": {
       "kind": "video",
@@ -527,19 +579,30 @@
       "endpoint_verified": true,
       "license": "commercial-api",
       "native_audio": true,
+      "params": {
+        "generate_audio": "explicit",
+        "seed": false,
+        "note": "Luôn gửi generate_audio tường minh: true = Nhánh A thoại bản địa; false = Nhánh B (giọng TTS + Kling) và cảnh không thoại. Không gửi seed (ngoài schema)."
+      },
+      "pricing": {
+        "unit": "per_second",
+        "usd": 0.14,
+        "by_resolution": {
+          "720p": 0.14
+        },
+        "plus_per_input_image": 0,
+        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
+      },
+      "resolution": "720p",
+      "estimated_latency_sec": 150,
+      "label": "Grok Imagine Video 1.5 — reference-to-video 1–7 ảnh ref (fal.ai) · $0,14/s, không có bản Lite",
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)",
       "refs": [
         1,
         7
       ],
-      "pricing": {
-        "unit": "per_second",
-        "usd": 0.03,
-        "plus_per_input_image": 0.01
-      },
-      "resolution": "720p",
-      "estimated_latency_sec": 150,
-      "label": "Grok Imagine Video 1.5 — reference-to-video 1–7 ảnh ref (fal.ai)",
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "ref_field": "reference_image_urls",
+      "ref_prompt_tags": "<IMAGE_0>…<IMAGE_6> — mỗi ảnh ref phải được nhắc trong prompt theo thứ tự"
     },
     "xai/grok-imagine-video/image-to-video": {
       "kind": "video",
@@ -548,15 +611,24 @@
       "endpoint_verified": true,
       "license": "commercial-api",
       "native_audio": true,
+      "params": {
+        "generate_audio": "explicit",
+        "seed": false,
+        "note": "Luôn gửi generate_audio tường minh: true = Nhánh A thoại bản địa; false = Nhánh B (giọng TTS + Kling) và cảnh không thoại. Không gửi seed (ngoài schema)."
+      },
       "pricing": {
         "unit": "per_second",
-        "usd": 0.03,
-        "plus_per_input_image": 0.01
+        "usd": 0.07,
+        "by_resolution": {
+          "720p": 0.07
+        },
+        "plus_per_input_image": 0,
+        "note": "Giá theo độ phân giải (720p). Độ phân giải khác: chưa xác minh → ước tính null."
       },
       "resolution": "720p",
       "estimated_latency_sec": 120,
-      "label": "Grok Imagine Video — image-to-video (fal.ai)",
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "label": "Grok Imagine Video v1 720p — image-to-video (fal.ai) · $0,07/s",
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)"
     },
     "grok-imagine-video-1.5-lite": {
       "kind": "video",
@@ -572,7 +644,7 @@
       },
       "resolution": "720p",
       "requires_key": "XAI_API_KEY",
-      "label": "Grok Imagine Video 1.5 Lite — gọi trực tiếp xAI (tùy chọn, xác minh endpoint ở Pilot)"
+      "label": "Grok Imagine Video 1.5 Lite — gọi trực tiếp xAI (tùy chọn, cần XAI_API_KEY; xác minh endpoint ở Pilot)"
     },
     "ltx-2.3-fast": {
       "kind": "video",
@@ -613,7 +685,11 @@
       "params": {
         "language_boost": "Vietnamese",
         "pause_syntax": "<#x#>",
-        "pronunciation_dict": true
+        "pronunciation_dict": {
+          "field": "tone_list",
+          "format": "text/(pronunciation)",
+          "omit_if_empty": true
+        }
       },
       "label": "MiniMax Speech 2.6 HD (fal.ai)",
       "voice_roles": {
@@ -627,7 +703,7 @@
         "old_man": "Elegant_Man",
         "old_woman": "Abbess"
       },
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)"
     },
     "fal-ai/minimax/voice-clone": {
       "kind": "voice_clone",
@@ -698,9 +774,10 @@
       "endpoint_verified": true,
       "license": "commercial-api",
       "pricing": {
-        "unit": "per_5s_block",
+        "unit": "per_second_ceil_block",
         "usd": 0.014,
-        "note": "Theo cập nhật Pi Biên Tập: $0,014/5s. Bản chốt §1 tính $0,014/s — chênh lệch phải đo hóa đơn thật ở Pilot."
+        "block_s": 5,
+        "note": "fal: \"$0.014 per input video second, rolling up to closest 5 second increment\" → Math.ceil(giây/5)×5×$0,014 = $0,07/khối 5s"
       },
       "clip_len_s": [
         2,
@@ -709,7 +786,21 @@
       "estimated_latency_sec": 720,
       "poll_timeout_sec": 960,
       "label": "Kling LipSync audio-to-video (fal.ai, ~12 phút/clip)",
-      "endpoint_source": "Pi Biên Tập 24/11/2026 — schema tham số xác nhận lại ở Pilot live"
+      "endpoint_source": "Pi Biên Tập — kiểm duyệt Pha 1 (PI_BIEN_TAP_PHASE1_AUDIT_2026_11.md, 24/11/2026)",
+      "input_constraints": {
+        "video": {
+          "min_side_px": 720,
+          "max_side_px": 1920,
+          "min_s": 2,
+          "max_s": 10
+        },
+        "audio": {
+          "min_s": 2,
+          "max_s": 60,
+          "max_bytes": 5242880,
+          "pad_to_s": 2.2
+        }
+      }
     },
     "omnihuman-1.5": {
       "kind": "lipsync",
@@ -869,13 +960,13 @@
       }
     },
     "pro-api": {
-      "label": "Chuẩn thị trường (BYOK — ~407.000đ/tập 3 phút)",
-      "short": "Chuẩn thị trường — mặc định cho thành phẩm phát hành, ~407kđ/tập 3p",
+      "label": "Chuẩn thị trường (BYOK — ~455.000đ/tập 3 phút)",
+      "short": "Chuẩn thị trường — mặc định cho thành phẩm phát hành, ~455kđ/tập 3p",
       "release_ready": true,
       "default_for_release": true,
-      "cost_usd_per_episode_3min": 15.7,
-      "cost_vnd_per_episode_3min": 407000,
-      "cost_usd_per_episode_5min": 26,
+      "cost_usd_per_episode_3min": 17.5,
+      "cost_vnd_per_episode_3min": 455000,
+      "cost_usd_per_episode_5min": 29,
       "time_per_episode_3min": "10–20 phút (8 tác vụ song song — đo ở Pilot)",
       "keys": {
         "required": [
@@ -915,9 +1006,10 @@
           "separate_sfx": true
         },
         "video": {
-          "primary": "xai/grok-imagine-video/v1.5/image-to-video",
+          "primary": "xai/grok-imagine-video/v1.5/lite/image-to-video",
           "alternates": [
             "xai/grok-imagine-video/v1.5/reference-to-video",
+            "xai/grok-imagine-video/v1.5/image-to-video",
             "xai/grok-imagine-video/image-to-video",
             "grok-imagine-video-1.5-lite"
           ],
@@ -944,7 +1036,8 @@
         "character_sheets": 8,
         "character_sheet_usd_total": 0.36,
         "dialogue_chars": 5900,
-        "note": "Bản chốt §1: ~$15,7 (Gemini TTS $0,05 + LipSync tính $0,014/s). Đơn giá cập nhật (MiniMax $0,10/1K ký tự, Kling $0,014/5s) cho ~$14,6 — chốt bằng hóa đơn thật ở Pilot."
+        "note": "Kiểm duyệt Pha 1 (24/11/2026): video Grok 1.5 Lite $0,03/s + $0,01/ảnh; Kling $0,014/s làm tròn lên bội 5s ($0,07/khối 5s, tính theo từng shot); MiniMax $0,10/1K ký tự → ~$17,5 ≈ 455.000đ/tập 3 phút. Chốt bằng hóa đơn thật ở Pilot.",
+        "lipsync_rounding": "per_shot_ceil_5s"
       }
     },
     "flagship": {
@@ -1016,6 +1109,29 @@
       "be be": "goat",
       "ụt ịt": "pig",
       "quác quác": "duck"
+    },
+    "matching": {
+      "normalize": "NFC",
+      "standalone_only": true,
+      "rule": "Chỉ tách khi từ tượng thanh đứng độc lập thành cả một câu/mệnh đề (ngăn bởi dấu câu). Giữ nguyên câu kể: \"bé cười khúc khích\", \"gà mái kêu cục tác\", \"con dê kêu be be\".",
+      "laugh_syllables": [
+        "hi",
+        "hì",
+        "hí",
+        "ha",
+        "há",
+        "hà",
+        "he",
+        "hè",
+        "hé",
+        "hô",
+        "hố",
+        "hơ"
+      ],
+      "single_laugh_ok": [
+        "hì",
+        "hí"
+      ]
     }
   },
   "music_library": {

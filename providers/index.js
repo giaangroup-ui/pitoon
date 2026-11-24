@@ -1,15 +1,15 @@
 // PiToon providers facade — nạp registry.json, chọn cấu hình, gọi adapter chuẩn.
 // Dùng: const pv = await createProviders({ registry | registryUrl, profile, keys, workerUrl });
-import { assertModelAllowed, assertSpeechPayloadClean, LicenseGateError, findBanned } from "./license-gate.js";
-import { estimateCost, ProviderError, isNode } from "./common.js";
+import { assertModelAllowed, assertSpeechPayloadClean, LicenseGateError, findBanned, findOnomatopoeia } from "./license-gate.js";
+import { estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, ProviderError, isNode } from "./common.js";
 import { generateText } from "./llm.js";
-import { generateImage, withSafeZone } from "./image.js";
-import { synthesize, splitSfx } from "./tts.js";
-import { generateVideo } from "./video.js";
-import { lipsync } from "./lipsync.js";
+import { generateImage, withSafeZone, buildCfImageForm } from "./image.js";
+import { synthesize, splitSfx, buildToneList, buildTtsPayload, geminiAudioToWav } from "./tts.js";
+import { generateVideo, buildVideoInput, ensureImageTags } from "./video.js";
+import { lipsync, checkKlingInputs, klingTargetSize } from "./lipsync.js";
 import { transcribe, scoreTranscript, wordAccuracy } from "./asr.js";
 
-export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost };
+export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, findOnomatopoeia, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, buildToneList, buildTtsPayload, geminiAudioToWav, buildVideoInput, ensureImageTags, checkKlingInputs, klingTargetSize, buildCfImageForm };
 
 export async function loadRegistry(src) {
   if (src && typeof src === "object") return src;
@@ -78,7 +78,7 @@ export function estimateEpisode(registry, profile = "pro-api", { ttsModel } = {}
     [`Keyframe ×${e.keyframes}`, st.image.primary, estimateCost(M(st.image.primary), { images: e.keyframes })],
     ["Giọng thoại", tts, M(tts).pricing.unit === "per_1k_chars" ? estimateCost(M(tts), { chars: (e.dialogue_chars || 4000) }) : estimateCost(M(tts), { episodes: 1 })],
     [`Video ${e.video_seconds}s + ${e.keyframes} ảnh vào`, st.video.primary, estimateCost(M(st.video.primary), { seconds: e.video_seconds, inputImages: e.keyframes })],
-    [`LipSync ${e.dialogue_shots} shot / ${e.lipsync_seconds}s`, st.lipsync.primary, (() => { const m = M(st.lipsync.primary); if (m.pricing.unit === "per_5s_block") { const per = Math.ceil((e.lipsync_seconds / e.dialogue_shots) / 5); return Math.round(m.pricing.usd * per * e.dialogue_shots * 1e4) / 1e4; } return estimateCost(m, { seconds: e.lipsync_seconds }); })()],
+    [`LipSync ${e.dialogue_shots} shot / ${e.lipsync_seconds}s (làm tròn lên bội 5s mỗi shot)`, st.lipsync.primary, (() => { const m = M(st.lipsync.primary); const per = e.lipsync_seconds / e.dialogue_shots; return Math.round(estimateCost(m, { seconds: per }) * e.dialogue_shots * 1e4) / 1e4; })()],
     ["ASR Auto-QC", st.asr.primary, estimateCost(M(st.asr.primary), { seconds: e.video_seconds })],
   ].map(([item, model, usd]) => ({ item, model, usd }));
   const usd = Math.round(lines.reduce((a, l) => a + (l.usd || 0), 0) * 100) / 100;

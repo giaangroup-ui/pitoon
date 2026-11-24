@@ -24,36 +24,19 @@
    "voice": "Người dẫn"
   }
  ],
- "voice_fallback": {
-  "Thảo Nguyên": {
-   "engine": "vi-VN-HoaiMyNeural",
-   "pitch_hz": 15,
-   "rate": 8,
-   "formant": 1.12
-  },
-  "Thảo My": {
-   "engine": "vi-VN-HoaiMyNeural",
-   "pitch_hz": 35,
-   "rate": 12,
-   "formant": 1.2
-  },
-  "Khang": {
-   "engine": "vi-VN-NamMinhNeural",
-   "pitch_hz": 40,
-   "rate": 4,
-   "formant": 1.24
-  },
-  "Mẹ": {
-   "engine": "vi-VN-HoaiMyNeural",
-   "pitch_hz": -6,
-   "rate": -6,
-   "formant": 1.0
-  },
-  "Người dẫn": {
-   "engine": "vi-VN-HoaiMyNeural",
-   "pitch_hz": 0,
-   "rate": -4,
-   "formant": 1.0
+ "voice_plan": {
+  "source": "providers/registry.json",
+  "profile": "pro-api",
+  "stage": "tts",
+  "model": "<registry: profiles.pro-api.stages.tts.primary>",
+  "compare": "gemini-3.8-flash-tts",
+  "no_pitch_formant_dsp": true,
+  "roles": {
+   "Thảo Nguyên": "child_girl_older",
+   "Thảo My": "child_girl_younger",
+   "Khang": "child_boy",
+   "Mẹ": "woman",
+   "Người dẫn": "narrator"
   }
  },
  "qc": {
@@ -86,7 +69,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: wide establishing, slow dolly-in through rainy window. Raindrops run down the cafe window; inside, warm light. Little bell over door swings. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -113,7 +96,7 @@
     "page"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium close-up. Thao My reads a picture book, totally focused, tongue slightly out in concentration, turns a page. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -139,7 +122,7 @@
     "who": "Thảo Nguyên",
     "text": "Em ơi, đọc gì mà say thế?",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -170,13 +153,13 @@
     "who": "Thảo My",
     "text": "Bí mật! Chị đừng phá em!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "giggle"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao My puffs her cheeks, pushes up her pink glasses, then can't hold it and bursts into giggles. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Bí mật! Chị đừng phá em!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -205,7 +188,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: two-shot. Both sisters laugh together, Thao Nguyen ruffles My's bangs. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -232,7 +215,7 @@
     "rain_soft"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: over-shoulder through glass. Thao My stops laughing, notices something outside, her smile fades softly, head tilts. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -286,13 +269,13 @@
     "who": "Thảo My",
     "text": "Chị ơi, bạn ấy đói kìa.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "rain_soft"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao My's eyes become soft and worried; she gently tugs her sister's sleeve. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Chị ơi, bạn ấy đói kìa.\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -318,7 +301,7 @@
     "who": "Thảo Nguyên",
     "text": "Mình hỏi mẹ trước nhé!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -351,7 +334,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/me_master.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium. Mom smiles warmly and nods yes; Thao My's face lights up with joy. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -378,13 +361,13 @@
     "who": "Thảo My",
     "text": "Bạn ăn bánh nhé! Mình là My.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "paper_wrap"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/khang_master.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium two-shot. Thao My crouches to Khang's eye level and offers a cleanly wrapped bun with both hands, smiling shyly. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Bạn ăn bánh nhé! Mình là My.\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -411,7 +394,7 @@
     "who": "Khang",
     "text": "Cảm ơn bạn. Mình là Khang.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -441,7 +424,7 @@
     "who": "Thảo Nguyên",
     "text": "Mình là Nguyên, chị của My!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -477,7 +460,7 @@
    "refs": [
     "../thao_sisters/bible/khang_master.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: insert close-up on hands. Khang opens an old notebook showing a crayon drawing of a school with a flag; the sisters lean in. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -503,13 +486,13 @@
     "who": "Thảo My",
     "text": "Ôi, tranh vẽ đẹp quá!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "sparkle"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: close-up. Thao My gasps with sparkling eyes, hands on cheeks. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Ôi, tranh vẽ đẹp quá!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -535,7 +518,7 @@
     "who": "Khang",
     "text": "Mình mong được đi học lại.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -565,7 +548,7 @@
     "who": "Thảo Nguyên",
     "text": "Tụi mình sẽ nhờ mẹ giúp!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -601,7 +584,7 @@
    "refs": [
     "../thao_sisters/bible/me_master.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium three-shot. At home on the sofa, the sisters tell Mom excitedly, hands moving; Mom listens and hugs them. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -627,7 +610,7 @@
     "who": "Mẹ",
     "text": "Các con thương bạn, mẹ rất vui.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -657,7 +640,7 @@
     "who": "Mẹ",
     "text": "Gặp bạn cần giúp, hãy báo người lớn nhé.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -688,14 +671,14 @@
     "who": "Thảo My",
     "text": "Con tặng bạn vở mới nha!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "pop"
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: two-shot. Both sisters nod together, then Thao My raises her hand eagerly. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Con tặng bạn vở mới nha!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -725,7 +708,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: top-down insert. Small hands place a new notebook, colored pencils and folded clothes neatly into a gift bag. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -751,7 +734,7 @@
     "who": "Thảo Nguyên",
     "text": "Thêm hộp bút màu nữa!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "clap"
@@ -790,7 +773,7 @@
    "refs": [
     "../thao_sisters/bible/me_master.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/khang_master.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: wide. In a bright public park, Mom walks with the sisters; Khang waits on a bench and stands up politely. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -817,7 +800,7 @@
     "who": "Khang",
     "text": "Mình sẽ giữ thật cẩn thận.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -848,11 +831,11 @@
     "who": "Thảo My",
     "text": "Mong bạn sớm được đi học!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: two-shot. Thao My and Thao Nguyen smile and give a thumbs up. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Mong bạn sớm được đi học!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -909,12 +892,12 @@
     "who": "Thảo Nguyên",
     "text": "Chúc bạn học vui nha!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/me_master.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium. The sisters wave both arms happily beside Mom. Thảo Nguyên speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Chúc bạn học vui nha!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -941,7 +924,7 @@
     "who": "Khang",
     "text": "Mình sẽ học thật giỏi!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -977,7 +960,7 @@
    "refs": [
     "../thao_sisters/bible/khang_master.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png"
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: insert. Khang unrolls a drawing of three friends at a school gate (girl with black glasses, girl with pink glasses, boy with a book). No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
    "gen": {
@@ -1003,7 +986,7 @@
     "who": "Khang",
     "text": "Tặng hai bạn: Những người bạn tốt!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [],
    "refs": [
@@ -1034,13 +1017,13 @@
     "who": "Thảo My",
     "text": "Mình sẽ treo ở góc học tập!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "sparkle"
    ],
    "refs": [
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/thao_nguyen_model_sheet.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: two-shot. Thao My hugs the drawing to her chest, Thao Nguyen dabs a happy tear. Thảo My speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Mình sẽ treo ở góc học tập!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -1067,7 +1050,7 @@
     "who": "Khang",
     "text": "Sau này mình sẽ giúp các bạn khác.",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "applause_small"
@@ -1101,7 +1084,7 @@
     "who": "Thảo Nguyên",
     "text": "Từ nay mình là bạn nhé!",
     "src": "native",
-    "fallback": "edge"
+    "fallback": "tts_registry"
    },
    "sfx": [
     "laugh_kids",
@@ -1109,7 +1092,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/khang_master.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: medium three-shot, slow push-in. Sunny cafe table: Thao My reads, Khang draws, Thao Nguyen smiles; they all laugh together. Thảo Nguyên speaks this Vietnamese line clearly with visible lip-synced mouth movement and matching facial emotion: \"Từ nay mình là bạn nhé!\" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",
@@ -1141,7 +1124,7 @@
    ],
    "refs": [
     "../thao_sisters/bible/thao_nguyen_model_sheet.png",
-    "../thao_sisters/bible/thao_my_model_sheet.png",
+    "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png",
     "../thao_sisters/bible/khang_master.png"
    ],
    "video_prompt_en": "Cinematic high-quality 3D animated kids film, expressive cartoon acting like a feature animation, natural child proportions, keep exact faces, glasses, hair and outfits from the reference sheets, 16:9, no text. Camera: wide, crane up. The three friends walk down a tree-lined path near the school, leaves sway in golden light, space above for title. No dialogue, natural ambient sound only. Lively natural movement throughout, no frozen poses. Safe, gentle, respectful.",

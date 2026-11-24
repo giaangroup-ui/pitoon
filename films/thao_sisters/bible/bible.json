@@ -14,7 +14,6 @@
       "age_look": "older sister, about 11–12",
       "locked": "Wavy layered shoulder-length black hair, round black glasses, small gold hoop in the visible ear, black/charcoal oversized graphic tee (gray front graphic), dark bead necklace with a small gold V pendant, beige cargo pants, white sneakers. Round friendly face, large dark eyes, natural child proportions. Must match approved master and model sheets exactly.",
       "refs": [
-        "TWO_SISTERS_APPROVED_MASTER.png",
         "thao_nguyen_master_bust.png",
         "thao_nguyen_portrait.png",
         "thao_nguyen_face_turnaround.png",
@@ -22,14 +21,20 @@
         "thao_nguyen_body_360.png",
         "thao_nguyen_model_sheet.png"
       ],
-      "voice": "child_girl_older"
+      "voice": "child_girl_older",
+      "refs_quarantined": [
+        "TWO_SISTERS_APPROVED_MASTER.png"
+      ],
+      "refs_note": "Ảnh có hình in bản quyền thứ ba trên áo đã cách ly (xem QUARANTINE_NOTE.md); chỉ tái nhập sau khi làm sạch áo trắng trơn + face SSIM ≥ 0,93 + ghi provenance."
     },
     "ThaoMy": {
       "name_vi": "Thảo My",
       "role": "em nhỏ, dịu dàng, giàu tình cảm, biết quan tâm",
       "age_look": "younger sister, about 8–9, visibly shorter than her sister",
-      "locked": "Straight black bob with full blunt bangs, translucent pink round glasses, tiny gold hoop earrings, white Powerpuff-style cartoon-print T-shirt, blue cargo jeans, white-pink sneakers. Soft round face, large dark eyes. Must match approved master and model sheets exactly.",
-      "refs": [
+      "locked": "Straight black bob with full blunt bangs, translucent pink round glasses, tiny gold hoop earrings, plain white T-shirt, no print, blue cargo jeans, white-pink sneakers. Soft round face, large dark eyes. Must match the clean approved references exactly (no third-party prints on clothes or props).",
+      "refs": [],
+      "voice": "child_girl_younger",
+      "refs_quarantined": [
         "TWO_SISTERS_APPROVED_MASTER.png",
         "thao_my_master_bust.png",
         "thao_my_portrait.png",
@@ -38,7 +43,8 @@
         "thao_my_body_360.png",
         "thao_my_model_sheet.png"
       ],
-      "voice": "child_girl_younger"
+      "refs_note": "Ảnh có hình in bản quyền thứ ba trên áo đã cách ly (xem QUARANTINE_NOTE.md); chỉ tái nhập sau khi làm sạch áo trắng trơn + face SSIM ≥ 0,93 + ghi provenance.",
+      "external_pilot_ref": "/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png (sạch, Pi Biên Tập duyệt 24/11/2026 — provenance trong tools/pilot/pilot_3shot_thao_sisters.json)"
     },
     "Khang": {
       "name_vi": "Khang",
@@ -46,7 +52,9 @@
       "locked": "Fictional Vietnamese boy about 10, short slightly messy black hair, kind eyes, small build, natural child proportions. NEVER a pitying or caricatured look.",
       "wardrobe_story": "faded brown shirt, dark simple shorts, simple sandals, small bag",
       "wardrobe_school": "neat simple white school shirt, dark navy school bottoms, small backpack — same face, hair and body as the master; clothes only change",
-      "refs": ["khang_master.png (CHƯA TẠO — cần GenerateImage khi còn hạn mức)"],
+      "refs": [
+        "khang_master.png (CHƯA TẠO — cần GenerateImage khi còn hạn mức)"
+      ],
       "voice": "child_boy",
       "status": "master_pending_usage"
     },
@@ -54,7 +62,9 @@
       "name_vi": "Mẹ",
       "role": "mẹ của hai chị em, người lớn đáng tin cậy, ấm áp",
       "locked": "Vietnamese mother in her mid-30s, warm kind face, natural adult proportions, casual modest everyday clothes (soft blouse and trousers in earth/cream tones), hair in a simple dark bun or low ponytail. Consistent across all home and outdoor scenes. Stands close and reassuring, never theatrical.",
-      "refs": ["me_master.png (CHƯA TẠO — cần GenerateImage khi còn hạn mức)"],
+      "refs": [
+        "me_master.png (CHƯA TẠO — cần GenerateImage khi còn hạn mức)"
+      ],
       "voice": "woman",
       "status": "master_pending_usage"
     }

@@ -6,7 +6,8 @@ Ra: vertical_9x16.mp4 (1080x1920), youtube_16x9.mp4 (1920x1080), subs.srt, thumb
     thumb_9x16.jpg (1080x1920), metadata.json. Âm lượng −14 LUFS, đỉnh thật ≤ −1 dBTP (loudnorm 2 lượt).
 Phụ đề 9:16 nằm trong vùng an toàn chung TikTok/Reels/Shorts: cách trên 288, dưới 672, trái 65, phải 192 px."""
 import json, os, re, shutil, subprocess as sp, sys, tempfile
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.path.insert(0, os.path.join(os.path.dirname(H), "studio"))
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); sys.path.insert(0, os.path.join(os.path.dirname(H), "studio")); sys.path.insert(0, os.path.dirname(H))
+from license_gate import loudnorm_filter, loudnorm_measure_filter   # P4: chuẩn loudness duy nhất từ providers/registry.json
 from stages import T
 import metadata
 FONT = "/usr/share/fonts/truetype/sand-box/google/Be Vietnam Pro/BeVietnamPro-Bold.ttf"
@@ -37,9 +38,9 @@ def write_subs(lines, out, td):
         paths[k] = os.path.join(td, f"subs_{k}.ass"); open(paths[k], "w").write(a)
     return paths
 def loud_params(film):
-    e = run("ffmpeg", "-hide_banner", "-i", film, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-").stderr
+    e = run("ffmpeg", "-hide_banner", "-i", film, "-af", loudnorm_measure_filter(), "-f", "null", "-").stderr
     j = json.loads(e[e.rindex("{"):e.rindex("}") + 1])
-    return f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true,aresample=48000"
+    return loudnorm_filter(j, linear=True, tail=",aresample=48000")
 def enc(inp, vf, af, out):
     r = run("ffmpeg", "-loglevel", "error", "-y", "-i", inp, "-filter_complex", vf, "-map", "[v]", "-map", "0:a:0?", "-af", af,
             "-c:v", "libx264", "-profile:v", "high", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30",

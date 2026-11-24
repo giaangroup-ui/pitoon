@@ -4,12 +4,20 @@ native dialogue + per-shot SFX + emo music (ducked) + 3 narration lines, subs, i
 16:9 + 9:16 at -14 LUFS, then studio QC."""
 import json, os, sys, re, subprocess as sp, numpy as np, wave, shutil
 # Phim THAM CHIẾU NỘI BỘ (đã duyệt hình ảnh, KHÔNG phát hành thương mại): dựng lại đúng bản cũ cần nhạc synth legacy.
-# Giọng 'edge' ở đây là file thu sẵn trong assembly/tts (không gọi edge-tts). Sản phẩm thật đi qua providers/ + License Gate.
+# B9 (kiểm duyệt Pha 1): giọng thay thế/lời dẫn KHÔNG còn lấy từ file giọng cũ — chỉ nhận file sinh qua providers/ theo
+# providers/registry.json (profile pro-api → khâu tts), đặt trong assembly/voice_registry/. Loudness theo license_gate.loudnorm_filter().
 os.environ.setdefault("PITOON_LEGACY_REFERENCE", "1")
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent; A = ROOT / "assembly"; EX = ROOT / "export"; EX.mkdir(exist_ok=True)
 sys.path.insert(0, "/workspace/pitoon/tools"); sys.path.insert(0, "/workspace/pitoon/tools/studio")
 import pitoon_pipeline as PP
+import license_gate as LG
+TTS_MODEL = LG.registry()["profiles"]["pro-api"]["stages"]["tts"]["primary"]; LG.assert_model_allowed(TTS_MODEL, kind="tts", profile="pro-api")
+VR = A / "voice_registry"   # giọng sạch sinh bởi providers/ (MiniMax Speech 2.6 HD …), không pitch/formant
+def voice_file(name):
+    f = VR / name
+    if not f.exists(): raise SystemExit(f"Thiếu giọng {f} — tạo bằng providers/ ({TTS_MODEL}) rồi chạy lại (không dùng giọng cũ đã cách ly).")
+    return str(f)
 from qc import motion_curve
 P = json.load(open(ROOT / "SHOT_PLAN_v2.json")); AN = json.load(open(A / "analysis.json"))
 SC = {s["id"]: s for s in json.load(open(ROOT / "scene.json"))["shots"]}
@@ -183,7 +191,7 @@ for s in shots:
     if i in REPL:
         r = REPL[i]; m0, m1 = int((r["mute"][0] - a) * SR), int((r["mute"][1] - a) * SR)
         g = np.ones(len(x)); g[max(0, m0):max(0, m1)] = 0.06; x = x * g
-        y = PP.load(str(A / r["wav"])); y = PP.trim(y, .01); PP.add(voice, y * r.get("gain", .9), s["frm"] + r["at"] - a)
+        y = PP.load(voice_file(r["wav"])); y = PP.trim(y, .01); PP.add(voice, y * r.get("gain", .9), s["frm"] + r["at"] - a)
     if s["plan"]["line"]: PP.add(voice, x, s["frm"])
     else: PP.add(bed, x * 1.0, s["frm"])
     if s["plan"]["line"]:
@@ -192,7 +200,7 @@ for s in shots:
         w0 = s["frm"] + sp0 - a; w1 = s["frm"] + sp1 - a
         lines.append(dict(who=ln["who"], text=ln["text"], emo=s["plan"]["emo"], win=[round(w0 - .25, 2), round(w1 + .3, 2)],
                           sub=[round(w0 - .08, 2), round(min(w1 + .6, s["to"] + s["tail"]), 2)],
-                          src="edge" if i in REPL else "native", voice=("edge:" + ln["who"]) if i in REPL else ("native:" + ln["who"]), shot=i))
+                          src="tts_registry" if i in REPL else "native", voice=(f"{TTS_MODEL}:" + ln["who"]) if i in REPL else ("native:" + ln["who"]), shot=i))
     names = list(s["plan"]["sfx"]) + EXTRA.get(i, [])
     offs = CFG.get("sfx_at", {}).get(i, [0.25, 1.0, 1.8, 2.4])
     for j, nm in enumerate(names):
@@ -209,11 +217,11 @@ for s in shots:
 # narration
 NAR = []
 for j, nr in enumerate(P["narration"]):
-    s = next(x for x in shots if x["id"] == nr["at_shot"]); y = PP.trim(PP.load(str(A / "tts" / f"N{j+1}.wav")), .01)
+    s = next(x for x in shots if x["id"] == nr["at_shot"]); y = PP.trim(PP.load(voice_file(f"N{j+1}.wav")), .01)
     at = s["frm"] + CFG.get("nar_at", {}).get(nr["at_shot"], 0.15); y = y * CFG.get("nar_gain", 2.2); PP.add(voice, y, at)
     a0, a1 = n(at - .1), n(at + len(y) / SR + .2); bed[a0:a1] *= CFG.get("nar_fx_duck", .35); fx[a0:a1] *= CFG.get("nar_sfx_duck", .5)
     NAR.append(dict(who="Người dẫn", text=nr["text"], emo="calm", win=[round(at - .25, 2), round(at + len(y) / SR + .3, 2)],
-                    sub=[round(at - .05, 2), round(at + len(y) / SR + .4, 2)], src="edge", voice="narrator", tts="vi-VN-HoaiMyNeural-narrator"))
+                    sub=[round(at - .05, 2), round(at + len(y) / SR + .4, 2)], src="tts_registry", voice="narrator", tts=TTS_MODEL))
 fx = fx + bed
 # music by emo
 EMO2MOOD = {"calm": "gentle", "focused": "gentle", "cheeky": "playful", "happy": "happy", "curious": "gentle", "tender": "sad", "sad": "sad",
@@ -302,10 +310,10 @@ def package(intro, body, outro, out, W, H):
     run(["ffmpeg", "-v", "error", "-y", "-i", str(intro), "-i", str(body), "-i", str(outro), "-i", str(EX / "body_mix.wav"), "-filter_complex", fc, "-map", "[v]", "-map", "[a]",
          *enc, "-c:a", "pcm_s16le", str(tmp.with_suffix(".mkv"))])
     tmp = tmp.with_suffix(".mkv")
-    r = sp.run(["ffmpeg", "-i", str(tmp), "-af", "loudnorm=I=-14.3:TP=-2.0:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
+    r = sp.run(["ffmpeg", "-i", str(tmp), "-af", LG.loudnorm_measure_filter(), "-f", "null", "-"], capture_output=True, text=True).stderr
     j = json.loads(r[r.rfind("{"):r.rfind("}") + 1])
-    ln = (f"loudnorm=I=-14.3:TP=-2.0:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:"
-          f"measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=false,aresample=192000,alimiter=limit=0.70:attack=2:release=50:level=disabled,aresample=48000")
+    # P4: loudnorm động từ registry (−14 LUFS, TP −1,5) + limiter an toàn true-peak; không hardcode I/TP.
+    ln = LG.loudnorm_filter(j, linear=False, tail=",aresample=192000,alimiter=limit=0.70:attack=2:release=50:level=disabled,aresample=48000")
     run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-map", "0:v", "-map", "0:a", "-c:v", "copy", "-af", ln, "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
          "-movflags", "+faststart", str(out)])
     tmp.unlink()

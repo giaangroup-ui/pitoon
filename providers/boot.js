@@ -17,6 +17,10 @@ window.PiToonProviders = {
   checkProfileReady: PV.checkProfileReady,
   estimateEpisode: PV.estimateEpisode,
   splitSfx: PV.splitSfx,
+  estimateCost: PV.estimateCost,
+  formatPrice: PV.formatPrice,
+  checkKlingInputs: PV.checkKlingInputs,
+  klingTargetSize: PV.klingTargetSize,
   LicenseGateError: PV.LicenseGateError,
 };
 window.dispatchEvent(new Event("pitoon-providers"));

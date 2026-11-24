@@ -40,23 +40,25 @@ S=[
 ("A35","S12","path_trees","TN,TM,Khang","wide, crane up","The three friends walk down a tree-lined path near the school, leaves sway in golden light, space above for title.",None,None,"ending","wind_leaves,birds",4),
 ]
 NARR=[("A01","Chiều mưa, hai chị em ghé quán quen."),("A18","Hai chị em kể hết cho mẹ nghe."),("A35","Quan tâm thật lòng, nhờ người lớn giúp đúng cách.")]
-VOICE_FALLBACK={"Thảo Nguyên":{"engine":"vi-VN-HoaiMyNeural","pitch_hz":15,"rate":8,"formant":1.12},
- "Thảo My":{"engine":"vi-VN-HoaiMyNeural","pitch_hz":35,"rate":12,"formant":1.20},
- "Khang":{"engine":"vi-VN-NamMinhNeural","pitch_hz":40,"rate":4,"formant":1.24},
- "Mẹ":{"engine":"vi-VN-HoaiMyNeural","pitch_hz":-6,"rate":-6,"formant":1.0},
- "Người dẫn":{"engine":"vi-VN-HoaiMyNeural","pitch_hz":0,"rate":-4,"formant":1.0}}
-REFS={"TN":"bible/thao_nguyen_model_sheet.png","TM":"bible/thao_my_model_sheet.png","Khang":"bible/khang_master.png","Me":"bible/me_master.png","both":"bible/TWO_SISTERS_APPROVED_MASTER.png"}
+# Giọng thay thế (B9 kiểm duyệt Pha 1): không dùng giọng Neural của trình duyệt, không kéo pitch/formant. Lấy model theo providers/registry.json
+# (profile pro-api → khâu tts); vai giọng ánh xạ sang voice_roles của registry, phát âm nguyên bản (speed 1, pitch 0).
+VOICE_PLAN={"source":"providers/registry.json","profile":"pro-api","stage":"tts","model":"<registry: profiles.pro-api.stages.tts.primary>",
+ "compare":"gemini-3.8-flash-tts","no_pitch_formant_dsp":True,
+ "roles":{"Thảo Nguyên":"child_girl_older","Thảo My":"child_girl_younger","Khang":"child_boy","Mẹ":"woman","Người dẫn":"narrator"}}
+# B10: ảnh Thảo My cũ dính hình in bản quyền → cách ly; dùng ref sạch đã duyệt (ngoài repo) tới khi bible được làm sạch.
+REFS={"TN":"bible/thao_nguyen_model_sheet.png","TM":"/workspace/ref/pitoon_free/ai_research_tests/ref_TM.png","Khang":"bible/khang_master.png","Me":"bible/me_master.png"}
 shots=[];t=0
 for (i,sc,st,ch,cam,act,who,line,emo,sfx,d) in S:
     p=f"{STYLE} Camera: {cam}. {act}"+(" "+SAY.format(who=who,t=line) if line else " No dialogue, natural ambient sound only.")+" Lively natural movement throughout, no frozen poses. Safe, gentle, respectful."
     shots.append({"id":i,"scene":sc,"set":st,"chars":ch.split(","),"from":round(t,2),"to":round(t+d,2),"camera":cam,"acting":act,"emo":emo,
-      "line":{"who":who,"text":line,"src":"native","fallback":"edge"} if line else None,"sfx":[x for x in sfx.split(",") if x],
-      "refs":["../thao_sisters/"+REFS[c] for c in ch.split(",") if c in REFS],"video_prompt_en":p,"gen":{"duration":6,"use_s":d,"chain_from_prev_last_frame":True}})
+      "line":{"who":who,"text":line,"src":"native","fallback":"tts_registry"} if line else None,"sfx":[x for x in sfx.split(",") if x],
+      "refs":[(REFS[c] if REFS[c].startswith("/") else "../thao_sisters/"+REFS[c]) for c in ch.split(",") if c in REFS],"video_prompt_en":p,"gen":{"duration":6,"use_s":d,"chain_from_prev_last_frame":True}})
     t+=d
 plan={"lesson":"Thấy bạn cần giúp, hãy quan tâm và báo người lớn đáng tin.","title":"Hai chị em Thảo Nguyên – Thảo My và người bạn ăn xin (v2)","method":"v7: short shots, native lip-synced speech, never stretch clips, cut more shots instead",
  "out":"/workspace/ref/pitoon_free/thao_sisters_v2_16x9.mp4","body_s":round(t,1),"intro_s":3.6,"outro_s":4.0,"transition_s":0.25,
- "narration":[{"at_shot":a,"text":x,"voice":"Người dẫn"} for a,x in NARR],"voice_fallback":VOICE_FALLBACK,
+ "narration":[{"at_shot":a,"text":x,"voice":"Người dẫn"} for a,x in NARR],"voice_plan":VOICE_PLAN,
  "qc":{"visual_min":8,"max_regen":4,"no_freeze_over_s":0.8,"whisper_min":0.7,"motion_min_mean_diff":3.0,"usage_stop_pct":90},
  "shots":shots}
-json.dump(plan,open("SHOT_PLAN_v2.json","w"),ensure_ascii=False,indent=1)
-print(len(shots),"shots body",round(t,1),"s; total",round(t+7.6,1))
+if __name__=="__main__":
+    json.dump(plan,open("SHOT_PLAN_v2.json","w"),ensure_ascii=False,indent=1)
+    print(len(shots),"shots body",round(t,1),"s; total",round(t+7.6,1))

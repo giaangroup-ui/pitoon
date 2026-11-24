@@ -21,3 +21,9 @@ binding = "AI"
 # [[r2_buckets]]
 # binding = "ASSETS"
 # bucket_name = "pitoon-assets"
+
+# (Tùy chọn, P5) KV đếm rate limit theo ngày cho /cf/image & /cf/asr (ngoài bộ đếm in-memory theo phút).
+# [[kv_namespaces]]
+# binding = "RATE"
+# id = "<điền id KV sau khi tạo>"
+# Ngưỡng mặc định: /cf/image 6/phút · 60/ngày/IP; /cf/asr 20/phút · 300/ngày/IP. Đổi bằng [vars] RL_IMAGE_PER_MIN, RL_IMAGE_PER_DAY, RL_ASR_PER_MIN, RL_ASR_PER_DAY.

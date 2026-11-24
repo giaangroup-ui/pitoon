@@ -23,7 +23,7 @@ def queue():
     print("1. GenerateImage Khang master (xem KHANG_MOM_BRIEFS.md). QC rồi lưu bible/khang_master.png")
     print("2. GenerateImage Mẹ master. QC rồi lưu bible/me_master.png")
     print("3. Mỗi cảnh S01–S12:")
-    print("   - GenerateImage 16:9 với image_prompt_en + ref: TWO_SISTERS_APPROVED_MASTER + chân dung/360 + Khang/Mẹ nếu có trong cảnh")
+    print("   - GenerateImage 16:9 với image_prompt_en + ref: ảnh nhân vật SẠCH (TWO_SISTERS_APPROVED_MASTER đang cách ly — xem bible/QUARANTINE_NOTE.md) + chân dung/360 + Khang/Mẹ nếu có trong cảnh")
     print("   - QC mặt, kính, tóc, đồ, tay, tuổi (xem bible.qc_checklist). Làm lại tối đa 4 vòng.")
     print("   - GenerateVideo từ keyframe + motion_prompt_en, 16:9, ~5–10s (nếu tool giới hạn 5s: ghép 2 clip hoặc giữ khung cuối dưới thoại)")
     print("   - QC chuyển động, đồng bộ, phẩm giá Khang.")

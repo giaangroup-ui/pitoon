@@ -1,5 +1,5 @@
 // ASR adapter (Auto-QC): Cloudflare Whisper qua Worker + chấm đúng tên nhân vật / từ khóa / độ chính xác từ.
-import { callWorkerRoute, gateModel, makeResult, estimateCost, timer, ProviderError } from "./common.js";
+import { callWorkerRoute, gateModel, makeResult, estimateCost, timer, blobToDataUrl, ProviderError } from "./common.js";
 
 const normWords = (s) => String(s || "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
 
@@ -30,10 +30,15 @@ export async function transcribe(ctx, opts = {}) {
   const m = gateModel(ctx, model, "asr");
   const t = timer();
   const meta = { provider: m.provider, model, seed: null, license: m.license, profile: ctx.profile, cost_usd: estimateCost(m, { seconds: opts.seconds || 0 }) };
-  if (ctx.dryRun) return makeResult({ meta: { ...meta, dry_run: true, request: { route: "/cf/asr", language: opts.language || "vi", hints: opts.hints || [] } } });
+  if (ctx.dryRun) return makeResult({ meta: { ...meta, dry_run: true, request: { route: "/cf/asr", content_type: "multipart/form-data", fields: ["audio_b64", "language", "prompt"], language: opts.language || "vi", hints: opts.hints || [] } } });
   if (!opts.audio) throw new ProviderError("ASR cần file âm thanh", { code: "MISSING_INPUT" });
-  const q = new URLSearchParams({ language: opts.language || "vi", ...(opts.hints?.length ? { prompt: opts.hints.join(", ") } : {}) });
-  const r = await callWorkerRoute(ctx, "/cf/asr?" + q, { body: opts.audio, headers: { "Content-Type": "application/octet-stream" }, timeoutMs: 120000 });
+  // P5: Worker không base64 trong vòng lặp JS — client gửi multipart với audio_b64 sẵn (Whisper turbo nhận base64).
+  const fd = new FormData();
+  const blob = opts.audio instanceof Blob ? opts.audio : new Blob([opts.audio], { type: "application/octet-stream" });
+  fd.append("audio_b64", (await blobToDataUrl(blob)).split(",")[1]);
+  fd.append("language", opts.language || "vi");
+  if (opts.hints?.length) fd.append("prompt", opts.hints.join(", ").slice(0, 400));
+  const r = await callWorkerRoute(ctx, "/cf/asr", { body: fd, timeoutMs: 120000 });
   const j = await r.json();
   return makeResult({ text: j.text || "", meta: { ...meta, words: j.words || null, duration_ms: t() } });
 }

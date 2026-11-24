@@ -9,7 +9,7 @@
 - Cắt bible từ bảng của chủ: chân dung, góc mặt, biểu cảm, xoay 360, bust từ master.
 - `bible/bible.json` — khóa ngoại hình, luật trang phục, luật phẩm giá Khang, checklist QC.
 - `scene.json` — 12 cảnh, thoại + lời dẫn đã canh nhịp (~2 phút 59 giây phần thân; cộng intro/title/outro khoảng 3 phút 10 giây, trong khung 2–3 phút).
-- 39 file giọng tiếng Việt (edge-tts, formant trẻ em / mẹ / người dẫn), nhạc nền nhẹ, SFX, file nghe thử `audio/_mix_preview.mp3`.
+- ~~39 file giọng edge-tts + formant và `audio/_mix_preview.mp3`~~ — **ĐÃ GỠ khỏi repo (kiểm duyệt Pha 1, B9, 24/11/2026)**: edge-tts và kéo pitch/formant bị cấm cho sản phẩm. Bản lưu nội bộ ngoài repo: `/workspace/ref/pitoon_free/quarantine_legacy_audio/`. Giọng mới đi qua `providers/` (MiniMax Speech 2.6 HD / Gemini 3.8 Flash TTS) + License Gate.
 - Motion: intro / thẻ tựa / outro 16:9 (Playwright + ffmpeg), tự chấm ≥ 8,04/10, đạt.
 - `produce.py queue` — hàng đợi sẵn để làm tiếp khi hạn mức reset.
 - Brief master Khang và Mẹ: `KHANG_MOM_BRIEFS.md`.

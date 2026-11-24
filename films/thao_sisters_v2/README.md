@@ -1,7 +1,7 @@
 # thao_sisters v2: làm lại theo cách của v7 (CHƯA TẠO HÌNH)
 - Chẩn đoán: /workspace/ref/pitoon_free/thao_vs_v7_diagnosis.md
 - Kế hoạch: SHOT_PLAN_v2.json (35 shot, phần thân 108s, tổng khoảng 1:56), tạo lại bằng make_plan.py
-- Thử giọng dự phòng (edge-tts, mỗi nhân vật một giọng riêng): voice_test/*.wav
+- Giọng dự phòng: KHÔNG còn edge-tts (đã cách ly ra /workspace/ref/pitoon_free/quarantine_legacy_audio/, B9). Giọng thay thế lấy theo `providers/registry.json` → profile pro-api, khâu tts (MiniMax Speech 2.6 HD; đối chứng Gemini 3.8 Flash TTS), không pitch/formant.
 - Dừng vì hạn mức tuần đã dùng 89,4% (16/11 khoảng 17:10, giờ Việt Nam), đúng ngưỡng dừng 90%. Hạn mức reset thứ Hai 23/11/2026 lúc 11:23 (giờ Việt Nam).
 ## Chạy sau khi reset
 1. CheckSubscriptionUsage. Dừng khi gần 90%.

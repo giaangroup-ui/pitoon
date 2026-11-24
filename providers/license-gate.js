@@ -69,15 +69,58 @@ function walk(obj, fn, path = "") {
   if (obj && typeof obj === "object") for (const [k, v] of Object.entries(obj)) { fn(k, v, path ? path + "." + k : k); walk(v, fn, path ? path + "." + k : k); }
 }
 
-/** Phát hiện từ tượng thanh cười/động vật trong văn bản thoại (phải tách sang SFX). */
-export function findOnomatopoeia(text, registry) {
+const DEFAULT_LAUGH = ["hì hì", "hi hi", "ha ha", "hí hí", "hihi", "haha", "hehe", "khúc khích"];
+const DEFAULT_ANIMAL = { "ộp ộp": "frog", "meo meo": "cat", "gâu gâu": "dog" };
+const DEFAULT_SYL = ["hi", "hì", "hí", "ha", "há", "hà", "he", "hè", "hé", "hô", "hố", "hơ"];
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Ranh giới mệnh đề: dấu câu. Dấu nháy/ngoặc/gạch đầu dòng được bỏ khi xét "đứng độc lập".
+const CLAUSE = /[^,.!?…;:\n]+[,.!?…;:\n]*/gu;
+const WRAP = /^[\s"“”'‘’()\[\]«»\-–—*~]+|[\s"“”'‘’()\[\]«»\-–—*~]+$/gu;
+
+/** Bộ khớp từ tượng thanh (chuẩn hóa NFC). Trả hàm classify(clauseBody) → {type, sfx, animal}|null. */
+export function sfxMatcher(registry) {
   const pol = registry?.sfx_policy || {};
-  const laugh = pol.laughter || ["hì hì", "ha ha", "hí hí", "hihi", "haha", "hehe"];
-  const animal = pol.animal || { "ộp ộp": "frog", "meo meo": "cat", "gâu gâu": "dog" };
-  const t = String(text || "").toLowerCase();
+  const mt = pol.matching || {};
+  const syl = (mt.laugh_syllables || DEFAULT_SYL).map((x) => x.normalize("NFC"));
+  const single = (mt.single_laugh_ok || ["hì", "hí"]).map((x) => x.normalize("NFC"));
+  const laughWords = (pol.laughter || DEFAULT_LAUGH).map((x) => x.normalize("NFC").toLowerCase());
+  const animal = Object.entries(pol.animal || DEFAULT_ANIMAL).map(([w, a]) => [w.normalize("NFC").toLowerCase(), a]);
+  const sylAlt = syl.sort((a, b) => b.length - a.length).map(reEsc).join("|");
+  // Chuỗi cười lặp: "Hihihi", "Ha ha ha", "Hì hì hì", "hi-hi", "he he"… (≥ 2 âm tiết cười, không lẫn chữ khác)
+  const laughRun = new RegExp(`^(?:(?:${sylAlt})[\\s\\-]*){2,}$`, "u");
+  const laughSingle = new RegExp(`^(?:${single.map(reEsc).join("|")})$`, "u");
+  const laughPhrase = new RegExp(`^(?:(?:${laughWords.map(reEsc).join("|")})[\\s\\-]*)+$`, "u");
+  const animalRes = animal.map(([w, a]) => {
+    const parts = w.split(/\s+/);
+    const unit = parts.length > 1 && parts.every((p) => p === parts[0]) ? `(?:${reEsc(parts[0])}[\\s\\-]*){${parts.length},}` : `(?:${reEsc(w)}[\\s\\-]*)+`;
+    return [new RegExp(`^${unit}$`, "u"), w, a];
+  });
+  return (body) => {
+    const t = String(body || "").normalize("NFC").toLowerCase().replace(WRAP, "").trim();
+    if (!t) return null;
+    if (laughRun.test(t) || laughSingle.test(t) || laughPhrase.test(t)) return { type: "laugh", token: t, sfx: "laugh_kid" };
+    for (const [re, w, a] of animalRes) if (re.test(t)) return { type: "animal", token: w, sfx: "animal_" + a, animal: a };
+    return null;
+  };
+}
+
+/**
+ * Tìm từ tượng thanh ĐỨNG ĐỘC LẬP (cả mệnh đề chỉ là tiếng cười/tiếng con vật) — chuẩn hóa NFC.
+ * Không đụng câu kể: "bé cười khúc khích", "gà mái kêu cục tác", "con dê kêu be be".
+ * Trả [{ token, type, sfx, animal?, index, end }] với index/end tính trên văn bản NFC.
+ */
+export function findOnomatopoeia(text, registry) {
+  const src = String(text || "").normalize("NFC");
+  const classify = sfxMatcher(registry);
   const hits = [];
-  for (const w of laugh) if (t.includes(w)) hits.push({ token: w, type: "laugh" });
-  for (const w of Object.keys(animal)) if (t.includes(w)) hits.push({ token: w, type: "animal", animal: animal[w] });
+  for (const m of src.matchAll(CLAUSE)) {
+    const seg = m[0];
+    const body = seg.replace(/[,.!?…;:\n]+$/u, "");
+    const c = classify(body);
+    if (!c) continue;
+    const lead = body.length - body.replace(/^[\s"“”'‘’()\[\]«»\-–—*~]+/u, "").length;
+    hits.push({ ...c, index: m.index + lead, end: m.index + seg.length, segStart: m.index });
+  }
   return hits;
 }
 

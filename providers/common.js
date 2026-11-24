@@ -17,23 +17,60 @@ export const isNode = typeof process !== "undefined" && !!process.versions?.node
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-/** Ước tính chi phí USD từ bảng giá registry. units: { images, seconds, chars, minutes, calls, inputImages, episodes } */
+/** Đơn giá theo độ phân giải (nếu registry có by_resolution); độ phân giải lạ → null (chưa xác minh). */
+export function unitPrice(p, resolution) {
+  if (!p) return 0;
+  if (p.by_resolution && resolution) return p.by_resolution[resolution] ?? null;
+  return p.usd;
+}
+
+/** Kling LipSync: $0,014/s làm tròn lên bội 5 giây → Math.ceil(s/5)×5×$0,014 ($0,07/khối 5s). */
+export function ceilBlockSeconds(seconds, block = 5) {
+  const s = Math.max(0, +seconds || 0);
+  return Math.ceil(s / block - 1e-9) * block;
+}
+
+/** Ước tính chi phí USD từ bảng giá registry. units: { images, seconds, chars, minutes, calls, inputImages, episodes, resolution } */
 export function estimateCost(model, units = {}) {
   const p = model?.pricing;
   if (!p) return 0;
-  if (p.usd == null) return null; // chưa xác minh giá
+  const usd = unitPrice(p, units.resolution);
+  if (usd == null) return null; // chưa xác minh giá
   let c = 0;
   switch (p.unit) {
-    case "per_image": c = p.usd * (units.images ?? 1); break;
-    case "per_second": c = p.usd * (units.seconds ?? 0) + (p.plus_per_input_image || 0) * (units.inputImages ?? 0); break;
-    case "per_5s_block": c = p.usd * Math.ceil((units.seconds ?? 0) / 5); break;
-    case "per_1k_chars": c = p.usd * (units.chars ?? 0) / 1000; break;
-    case "per_minute": c = p.usd * (units.minutes ?? (units.seconds ?? 0) / 60); break;
-    case "per_call": c = p.usd * (units.calls ?? 1); break;
-    case "per_episode_estimate": c = p.usd * (units.episodes ?? 1); break;
+    case "per_image": c = usd * (units.images ?? 1); break;
+    case "per_second": c = usd * (units.seconds ?? 0) + (p.plus_per_input_image || 0) * (units.inputImages ?? 0); break;
+    case "per_second_ceil_block": c = usd * ceilBlockSeconds(units.seconds ?? 0, p.block_s || 5); break;
+    case "per_5s_block": c = usd * Math.ceil((units.seconds ?? 0) / 5); break;
+    case "per_1k_chars": c = usd * (units.chars ?? 0) / 1000; break;
+    case "per_minute": c = usd * (units.minutes ?? (units.seconds ?? 0) / 60); break;
+    case "per_call": c = usd * (units.calls ?? 1); break;
+    case "per_episode_estimate": c = usd * (units.episodes ?? 1); break;
     default: c = 0;
   }
   return Math.round(c * 1e6) / 1e6;
+}
+
+/** Chuỗi đơn giá dễ đọc (bảng model trong ⚙ Cài đặt). */
+export function formatPrice(p) {
+  if (!p) return "—";
+  if (p.usd == null) return "chưa xác minh";
+  const $ = (x) => "$" + String(+x.toFixed(4)).replace(".", ",");
+  switch (p.unit) {
+    case "per_image": return p.usd ? `${$(p.usd)}/ảnh` : "0đ";
+    case "per_second": return `${$(p.usd)}/s${p.by_resolution ? " (720p)" : ""}${p.plus_per_input_image ? ` + ${$(p.plus_per_input_image)}/ảnh vào` : ""}`;
+    case "per_second_ceil_block": return `${$(p.usd)}/s, làm tròn lên bội ${p.block_s || 5}s (= ${$(p.usd * (p.block_s || 5))}/khối ${p.block_s || 5}s)`;
+    case "per_1k_chars": return `${$(p.usd)}/1.000 ký tự`;
+    case "per_minute": return `${$(p.usd)}/phút`;
+    case "per_call": return `${$(p.usd)}/lần`;
+    case "per_episode_estimate": return `~${$(p.usd)}/tập`;
+    default: return $(p.usd);
+  }
+}
+
+/** Nhận dạng WAV hoàn chỉnh (magic bytes "RIFF" … "WAVE"). */
+export function isRiffWav(u8) {
+  return !!u8 && u8.length >= 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 && u8[8] === 0x57 && u8[9] === 0x41 && u8[10] === 0x56 && u8[11] === 0x45;
 }
 
 export function makeResult({ blob = null, url = null, text = null, sfxCues = [], meta = {} } = {}) {
@@ -105,11 +142,13 @@ export async function callUpstream(ctx, { provider, host, path, method = "POST",
 }
 
 /** Hàng đợi fal.ai: submit → poll status → lấy kết quả. Hỗ trợ job dài (Kling LipSync ~12 phút). */
-export async function falQueue(ctx, endpoint, input, { pollMs = 5000, timeoutSec = 600, onStatus } = {}) {
+export async function falQueue(ctx, endpoint, input, { pollMs = 5000, timeoutSec = 600, onStatus, onSubmit } = {}) {
   if (ctx.pollMs != null) pollMs = ctx.pollMs;
   const sub = await callUpstream(ctx, { provider: "fal", host: "queue.fal.run", path: endpoint, body: input });
   const rid = sub.request_id;
   if (!rid) throw new ProviderError("fal.ai: không nhận được request_id", { provider: "fal" });
+  // Ghi request_id NGAY khi submit (job đã tính tiền) — để log chi phí không mất nếu bước sau lỗi/timeout.
+  if (onSubmit) { try { await onSubmit(rid, endpoint); } catch { /* log không được chặn job */ } }
   const rel = (u, fallback) => {
     if (!u) return fallback;
     const m = String(u).match(/^https:\/\/queue\.fal\.run\/(.+)$/);
@@ -120,12 +159,12 @@ export async function falQueue(ctx, endpoint, input, { pollMs = 5000, timeoutSec
   const resultPath = rel(sub.response_url, `${base}/requests/${rid}`);
   const t0 = Date.now();
   while (true) {
-    if (Date.now() - t0 > timeoutSec * 1000) throw new ProviderError(`fal.ai ${endpoint}: quá ${timeoutSec}s chưa xong (request ${rid})`, { provider: "fal", code: "TIMEOUT" });
+    if (Date.now() - t0 > timeoutSec * 1000) { const e = new ProviderError(`fal.ai ${endpoint}: quá ${timeoutSec}s chưa xong (request ${rid})`, { provider: "fal", code: "TIMEOUT" }); e.request_id = rid; throw e; }
     await sleep(pollMs);
     const st = await callUpstream(ctx, { provider: "fal", host: "queue.fal.run", path: statusPath, method: "GET" });
     onStatus && onStatus(st.status, st);
     if (st.status === "COMPLETED") break;
-    if (st.status === "FAILED" || st.status === "ERROR" || st.error) throw new ProviderError(`fal.ai ${endpoint}: ${st.error || st.status}`, { provider: "fal" });
+    if (st.status === "FAILED" || st.status === "ERROR" || st.error) { const e = new ProviderError(`fal.ai ${endpoint}: ${st.error || st.status}`, { provider: "fal" }); e.request_id = rid; throw e; }
   }
   const out = await callUpstream(ctx, { provider: "fal", host: "queue.fal.run", path: resultPath, method: "GET" });
   return { request_id: rid, output: out, elapsed_ms: Date.now() - t0 };
@@ -188,7 +227,7 @@ export async function callWorkerRoute(ctx, route, { method = "POST", body, heade
   if (!ctx.workerUrl) throw new ProviderError("Chưa có địa chỉ Cloudflare Worker — mở ⚙ Cài đặt để nhập.", { provider: "cf-ai", code: "NO_WORKER" });
   const f = ctx.fetchImpl || globalThis.fetch;
   const hd = { ...headers };
-  if (body !== undefined && typeof body === "object" && !(body instanceof Uint8Array) && !(typeof Blob !== "undefined" && body instanceof Blob)) { hd["Content-Type"] = "application/json"; body = JSON.stringify(body); }
+  if (body !== undefined && typeof body === "object" && !(body instanceof Uint8Array) && !(typeof Blob !== "undefined" && body instanceof Blob) && !(typeof FormData !== "undefined" && body instanceof FormData)) { hd["Content-Type"] = "application/json"; body = JSON.stringify(body); }
   const ac = new AbortController(); const to = setTimeout(() => ac.abort(), timeoutMs || ctx.timeoutMs || 120000);
   let r;
   try { r = await f(String(ctx.workerUrl).replace(/\/+$/, "") + route, { method, headers: hd, body, signal: ac.signal }); }

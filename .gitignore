@@ -32,7 +32,6 @@ films/**/voice_test/
 *.webm
 *.mkv
 films/**/*.wav
-!films/thao_sisters/audio/voices/*.wav
 node_modules/
 .wrangler/
 worker/.dev.vars
@@ -44,3 +43,18 @@ tools/pilot/out/
 tools/studio/models/sface.onnx
 tools/studio/models/*.onnx
 !tools/studio/models/yunet.onnx
+# B9 (kiểm duyệt Pha 1): giọng edge-tts/formant cũ đã cách ly ra /workspace/ref/pitoon_free/quarantine_legacy_audio/ — không bao giờ commit lại.
+films/thao_sisters/audio/
+films/**/*.mp3
+# B10: 13 ảnh dính hình Powerpuff đã cách ly ra /workspace/ref/pitoon_free/quarantine_powerpuff_orig/ — chỉ tái nhập theo QUARANTINE_NOTE.md.
+films/thao_sisters/bible/TWO_SISTERS_APPROVED_MASTER.png
+films/thao_sisters/bible/thao_my_master_bust.png
+films/thao_sisters/bible/thao_my_model_sheet.png
+films/thao_sisters/bible/thao_my_wardrobe_sheet.png
+films/thao_sisters/bible/thao_my_body_360.png
+films/thao_sisters/bible/thao_my_body_front.png
+films/thao_sisters/bible/thao_my_portrait.png
+films/thao_sisters/bible/thao_nguyen_wardrobe_sheet.png
+films/thao_sisters/bible/thao_my_expressions.png
+films/thao_sisters/bible/thao_my_face_turnaround.png
+films/thao_sisters/refs/

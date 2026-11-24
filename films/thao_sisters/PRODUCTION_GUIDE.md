@@ -5,7 +5,7 @@
 2. Mở thư mục `01_CHARACTER_REFERENCES`.
 3. Tạo nhân vật `THAO_NGUYEN_01`, nạp `THAO_NGUYEN/THAO_NGUYEN_MASTER_REFERENCE.jpg`.
 4. Tạo nhân vật `THAO_MY_01`, nạp `THAO_MY/THAO_MY_MASTER_REFERENCE.jpg`.
-5. Nạp thêm `TWO_SISTERS_APPROVED_MASTER.png` làm ảnh tham chiếu chung nếu app cho phép.
+5. `TWO_SISTERS_APPROVED_MASTER.png` đang CÁCH LY (hình in bản quyền thứ ba trên áo — xem `bible/QUARANTINE_NOTE.md`); chỉ dùng lại bản đã làm sạch.
 6. Dùng bảng góc nhìn và bảng trang phục trong `02_MODEL_SHEETS` làm tư liệu phụ.
 
 ## B. Tạo Khang một lần

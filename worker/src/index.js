@@ -74,28 +74,86 @@ async function proxy(request, env, origin, provider, rest) {
   return new Response(r.body, { status: r.status, headers: out });
 }
 
+// ---------- P5: rate limit gọn nhẹ cho route tốn Neurons (/cf/image, /cf/asr) ----------
+// Lớp 1: bộ đếm in-memory theo isolate (IP + route, cửa sổ phút). Lớp 2 (tùy chọn): KV `RATE` đếm theo ngày.
+export const RATE_DEFAULTS = { "/cf/image": { perMin: 6, perDay: 60 }, "/cf/asr": { perMin: 20, perDay: 300 } };
+const MEM = new Map();
+export function _resetRateLimit() { MEM.clear(); }
+function limitsFor(env, route) {
+  const d = RATE_DEFAULTS[route];
+  const k = route === "/cf/image" ? "IMAGE" : "ASR";
+  return { perMin: +(env[`RL_${k}_PER_MIN`] || d.perMin), perDay: +(env[`RL_${k}_PER_DAY`] || d.perDay) };
+}
+export async function rateLimit(request, env, route, now = Date.now()) {
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+  const { perMin, perDay } = limitsFor(env, route);
+  const minute = Math.floor(now / 60000), day = Math.floor(now / 86400000);
+  const mk = `${route}|${ip}|m${minute}`, dk = `${route}|${ip}|d${day}`;
+  if (MEM.size > 5000) MEM.clear();
+  const m = (MEM.get(mk) || 0) + 1, d = (MEM.get(dk) || 0) + 1;
+  MEM.set(mk, m); MEM.set(dk, d);
+  if (m > perMin) return { ok: false, retryAfter: 60 - Math.floor((now / 1000) % 60), scope: "minute" };
+  if (d > perDay) return { ok: false, retryAfter: 3600, scope: "day" };
+  if (env.RATE) {
+    const key = `rl:${route}:${ip}:${day}`;
+    const n = (+(await env.RATE.get(key)) || 0) + 1;
+    if (n > perDay) return { ok: false, retryAfter: 3600, scope: "day" };
+    await env.RATE.put(key, String(n), { expirationTtl: 2 * 86400 });
+  }
+  return { ok: true };
+}
+
+const MAX_REF_BYTES = 2 * 1024 * 1024;
 async function cfImage(request, env, origin) {
   if (!env.AI) return json({ error: "workers_ai_binding_missing" }, 501, origin);
-  const b = await request.json().catch(() => null);
-  if (!b || !b.prompt) return json({ error: "missing_prompt" }, 400, origin);
+  // B11: chỉ nhận multipart/form-data (prompt, width, height, seed, input_image_0..3 dạng Blob/File). Không JSON base64.
+  if (!/^multipart\/form-data/i.test(request.headers.get("Content-Type") || "")) return json({ error: "multipart_required" }, 415, origin);
+  const len = +(request.headers.get("Content-Length") || 0);
+  if (len > MAX_BODY) return json({ error: "body_too_large" }, 413, origin);
+  let inp;
+  try { inp = await request.formData(); } catch { return json({ error: "bad_multipart" }, 400, origin); }
+  const prompt = inp.get("prompt");
+  if (!prompt || typeof prompt !== "string") return json({ error: "missing_prompt" }, 400, origin);
+  const clamp = (v, d) => String(Math.max(256, Math.min(+v || d, 1920)));
+  const form = new FormData();
+  form.append("prompt", prompt.slice(0, 2048));
+  form.append("width", clamp(inp.get("width"), 1024));
+  form.append("height", clamp(inp.get("height"), 768));
+  const seed = inp.get("seed"); if (seed != null && seed !== "" && Number.isFinite(+seed)) form.append("seed", String(Math.floor(+seed)));
+  for (let i = 0; i < 4; i++) {
+    const f = inp.get("input_image_" + i);
+    if (f == null) continue;
+    if (typeof f === "string") return json({ error: "input_image_must_be_file" }, 400, origin);
+    if (f.size > MAX_REF_BYTES || !/^image\/(png|jpe?g|webp)$/i.test(f.type || "image/png")) return json({ error: "bad_input_image_" + i }, 400, origin);
+    form.append("input_image_" + i, f, f.name || `ref_${i}.png`); // Blob đi thẳng, không giải mã/mã hóa trong Worker
+  }
   const model = "@cf/black-forest-labs/flux-2-klein-4b"; // Apache-2.0 — model duy nhất được phép ở route này
-  const input = { prompt: String(b.prompt).slice(0, 2048), width: Math.min(+b.width || 1344, 1344), height: Math.min(+b.height || 768, 768), ...(b.seed != null ? { seed: +b.seed } : {}) };
-  if (Array.isArray(b.refs) && b.refs.length) input.images = b.refs.slice(0, 4);
-  const res = await env.AI.run(model, input);
-  let bytes;
-  if (res instanceof ReadableStream) bytes = res;
-  else if (res && res.image) { const bin = atob(res.image); bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)); }
-  else return json({ error: "no_image" }, 502, origin);
-  return new Response(bytes, { status: 200, headers: { "Content-Type": "image/jpeg", ...corsHeaders(origin) } });
+  const fr = new Response(form);
+  const res = await env.AI.run(model, { multipart: { body: fr.body, contentType: fr.headers.get("content-type") } });
+  if (res instanceof ReadableStream) return new Response(res, { status: 200, headers: { "Content-Type": "image/jpeg", ...corsHeaders(origin) } });
+  if (!res || !res.image) return json({ error: "no_image" }, 502, origin);
+  // Trả base64 nguyên trạng (không vòng lặp giải mã trong Worker — trình duyệt tự giải mã).
+  return json({ image_b64: res.image, mime: "image/jpeg" }, 200, origin);
 }
 
 async function cfAsr(request, env, origin) {
   if (!env.AI) return json({ error: "workers_ai_binding_missing" }, 501, origin);
-  const buf = new Uint8Array(await request.arrayBuffer());
-  if (!buf.length || buf.length > MAX_BODY) return json({ error: "bad_audio" }, 400, origin);
-  const q = new URL(request.url).searchParams;
-  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-  const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: btoa(bin), language: q.get("language") || "vi", ...(q.get("prompt") ? { initial_prompt: q.get("prompt").slice(0, 400) } : {}) });
+  const len = +(request.headers.get("Content-Length") || 0);
+  if (len > MAX_BODY) return json({ error: "body_too_large" }, 413, origin);
+  if (!/^multipart\/form-data/i.test(request.headers.get("Content-Type") || "")) return json({ error: "multipart_required" }, 415, origin);
+  let inp;
+  try { inp = await request.formData(); } catch { return json({ error: "bad_multipart" }, 400, origin); }
+  let audio = inp.get("audio_b64");
+  if (typeof audio !== "string" || !audio) {
+    const f = inp.get("audio");
+    // Chỉ dùng mã hóa base64 GỐC của runtime (không vòng lặp JS); không có → yêu cầu client gửi audio_b64.
+    if (f && typeof f !== "string" && typeof Uint8Array.prototype.toBase64 === "function") audio = new Uint8Array(await f.arrayBuffer()).toBase64();
+    else return json({ error: "audio_b64_required" }, 400, origin);
+  }
+  if (audio.length > MAX_BODY || !/^[A-Za-z0-9+/=\s]+$/.test(audio.slice(0, 4096))) return json({ error: "bad_audio" }, 400, origin);
+  const language = String(inp.get("language") || "vi").slice(0, 8);
+  const prompt = inp.get("prompt");
+  const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio, language, ...(typeof prompt === "string" && prompt ? { initial_prompt: prompt.slice(0, 400) } : {}) });
   return json({ text: res?.text || "", words: res?.words || null }, 200, origin);
 }
 
@@ -122,15 +180,18 @@ export async function handle(request, env = {}) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
   if (url.pathname === "/health" && request.method === "GET") {
-    return json({ ok: true, service: "pitoon-worker", ai: !!env.AI, kv: !!env.JOBS, r2: !!env.ASSETS }, 200, isAllowedOrigin(origin) ? origin : null);
+    return json({ ok: true, service: "pitoon-worker", ai: !!env.AI, kv: !!env.JOBS, r2: !!env.ASSETS, rate_kv: !!env.RATE }, 200, isAllowedOrigin(origin) ? origin : null);
   }
   if (!isAllowedOrigin(origin)) return json({ error: "origin_not_allowed" }, 403, null);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
   const m = url.pathname.match(/^\/proxy\/([a-z0-9-]+)\/(.+)$/);
   try {
     if (m) return await proxy(request, env, origin, m[1], m[2]);
-    if (url.pathname === "/cf/image" && request.method === "POST") return await cfImage(request, env, origin);
-    if (url.pathname === "/cf/asr" && request.method === "POST") return await cfAsr(request, env, origin);
+    if ((url.pathname === "/cf/image" || url.pathname === "/cf/asr") && request.method === "POST") {
+      const rl = await rateLimit(request, env, url.pathname);
+      if (!rl.ok) return new Response(JSON.stringify({ error: "rate_limited", scope: rl.scope }), { status: 429, headers: { "Content-Type": "application/json; charset=utf-8", "Retry-After": String(rl.retryAfter), ...corsHeaders(origin) } });
+      return url.pathname === "/cf/image" ? await cfImage(request, env, origin) : await cfAsr(request, env, origin);
+    }
     const j = url.pathname.match(/^\/jobs\/([^/]+)$/);
     if (j) return await jobs(request, env, origin, j[1]);
   } catch (e) {
