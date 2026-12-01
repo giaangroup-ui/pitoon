@@ -124,6 +124,12 @@ def stub_heavy(page):
                 save();
                 if (typeof opts.onStatus === "function") opts.onStatus("Xong");
               };
+              // Ảnh: không gọi Hugging Face/Workers AI thật trong test — trả 1 ảnh PNG nhỏ (canvas)
+              window.genImage = async function () {
+                const c = document.createElement("canvas"); c.width = 64; c.height = 36;
+                const x = c.getContext("2d"); x.fillStyle = "#7c5"; x.fillRect(0, 0, 64, 36);
+                return await new Promise(ok => c.toBlob(ok, "image/png"));
+              };
               window.genVoice = async function (sh) {
                 const d = Math.max(1, sh.dur || 6);
                 const sr = 22050, n = Math.max(1, Math.floor(sr * Math.min(d, 2)));
@@ -177,7 +183,7 @@ def main():
     print("serving", BASE)
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(headless=True, **({"executable_path": os.environ.get("CHROME", "/usr/bin/google-chrome")} if os.path.exists(os.environ.get("CHROME", "/usr/bin/google-chrome")) else {}))
             try:
                 # Phone paste + review
                 phone = browser.new_context(
@@ -219,7 +225,7 @@ def main():
                 body = p.locator("#workReview").inner_text()
                 must("Bạn Mây" in body and "Bạn Tí" in body and "Bà Năm" in body, "characters missing")
                 must("Giao cho các AI làm phim" in body, "run button missing")
-                must("Gửi lên xưởng phim chuẩn" in body, "studio button missing")
+                must("Tải file kế hoạch phim" in body, "plan-file button missing")
                 must("Phim hoạt hình thật" in body, "honesty note missing")
                 p.locator("#workReview").scroll_into_view_if_needed()
                 p.screenshot(path=str(ADS / "work_review_phone.png"), full_page=False)

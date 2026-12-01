@@ -1,6 +1,28 @@
 // Image adapter: keyframe 1080p khóa ≥2 ảnh ref + quy tắc vùng an toàn 9:16; bảng nhân vật/bối cảnh.
 import { callUpstream, callWorkerRoute, falQueue, gateModel, makeResult, estimateCost, timer, fetchBlob, blobToDataUrl, dataUrlToBlob, ProviderError } from "./common.js";
 import { stageModel } from "./llm.js";
+import { callSpace, firstFileUrl } from "./hfspace.js";
+
+/**
+ * Chọn model ảnh theo cấu hình + hạ tầng đang có (tường minh, hiển thị trên giao diện — không phải fallback ngầm):
+ * model chính cần Worker (cf-ai) mà chưa có Worker → stage.no_worker (Hugging Face Space gọi thẳng từ trình duyệt).
+ * Trả { model, route: "primary"|"no_worker"|"explicit" }.
+ */
+export function resolveImageModel(registry, profile, { workerUrl = "", refCount = 0, model = null } = {}) {
+  if (model) return { model, route: "explicit" };
+  const stage = registry?.profiles?.[profile]?.stages?.image || {};
+  const prim = stage.primary || null, m = registry?.models?.[prim];
+  if (m && m.provider === "cf-ai" && !workerUrl && stage.no_worker) return { model: refCount > 0 ? stage.no_worker.refs : stage.no_worker.text, route: "no_worker" };
+  return { model: prim, route: "primary" };
+}
+
+/** Kích thước gửi Space: giữ tỷ lệ, cạnh dài ≤ maxSide, bội số 16. */
+export function fitSize(w, h, maxSide) {
+  const k = Math.min(1, maxSide / Math.max(w, h));
+  const r16 = (x) => Math.max(256, Math.round((x * k) / 16) * 16);
+  return { width: r16(w), height: r16(h) };
+}
+
 
 export const DEFAULT_SAFE_ZONE_RULE = "COMPOSITION RULE: keep every speaking character's full face and hands inside the central vertical 9:16 safe zone; nothing important near the left/right edges.";
 
@@ -25,7 +47,8 @@ export async function generateImage(ctx, opts = {}) {
   const { prompt, refImages = [], faceLock = false, seed = null, width = 1920, height = 1080 } = opts;
   const safeZone = opts.safeZone ?? (opts.purpose ? opts.purpose === "keyframe" : true);
   const stage = ctx.registry.profiles?.[ctx.profile]?.stages?.image || {};
-  let model = opts.model || stage.primary;
+  const pick = resolveImageModel(ctx.registry, ctx.profile, { workerUrl: ctx.workerUrl, refCount: refImages.length, model: opts.model });
+  let model = pick.model;
   if (!model) model = stageModel(ctx, "image");
   if (!opts.model && !refImages.length && !faceLock && stage.text_to_image && /\/edit$/.test(ctx.registry.models[model]?.endpoint || "")) model = stage.text_to_image;
   const m = gateModel(ctx, model, "image");
@@ -35,7 +58,7 @@ export async function generateImage(ctx, opts = {}) {
   }
   const finalPrompt = withSafeZone(prompt, ctx.registry, safeZone);
   const t = timer();
-  const meta = { provider: m.provider, model, seed, license: m.license, profile: ctx.profile, cost_usd: estimateCost(m, { images: 1 }), safe_zone_9x16: !!safeZone, refs: refImages.length };
+  const meta = { provider: m.provider, model, seed, license: m.license, profile: ctx.profile, cost_usd: estimateCost(m, { images: 1 }), safe_zone_9x16: !!safeZone, refs: refImages.length, route: pick.route };
   if (m.provider === "fal") {
     if (!m.endpoint) throw new ProviderError(`${m.label}: endpoint chưa xác minh — chỉ bật sau Pilot`, { code: "NOT_VERIFIED" });
     if (/\/edit$/.test(m.endpoint) && !refImages.length) throw new ProviderError(`${m.label} cần ít nhất 1 ảnh tham chiếu (tải ảnh nhân vật/bối cảnh lên trước).`, { code: "NEED_REFS" });
@@ -57,6 +80,38 @@ export async function generateImage(ctx, opts = {}) {
     const r = await callWorkerRoute(ctx, "/cf/image", { body: form, timeoutMs: 180000 });
     const blob = await cfImageResponseToBlob(r);
     return makeResult({ blob, meta: { ...meta, duration_ms: t() } });
+  }
+  if (m.provider === "hf-space") {
+    // Chế độ Bản nháp chưa có Worker: Space Gradio công khai (Apache-2.0), gọi thẳng từ trình duyệt, quota ZeroGPU của người gọi.
+    const token = ctx.keys?.HF_TOKEN || null;
+    const ar = width / height;
+    let data, req;
+    const rnd = seed == null;
+    if (m.api_name === "/generate") {
+      const R = m.resolutions || {};
+      const res = ar > 1.3 ? R["16:9"] : ar < 0.77 ? R["9:16"] : R["1:1"];
+      req = { space: m.endpoint, api: m.api_name, resolution: res, refs: 0 };
+      data = () => [finalPrompt, res, seed ?? 42, 8, 3.0, rnd, []];
+    } else {
+      const sz = fitSize(width, height, m.max_side_px || 1024);
+      const n = Math.min(refImages.length, m.refs || 4);
+      req = { space: m.endpoint, api: m.api_name, width: sz.width, height: sz.height, refs: n };
+      data = (up) => [finalPrompt, up.map((f) => ({ image: f, caption: null })), "Distilled (4 steps)", seed ?? 0, rnd, sz.width, sz.height, 4, 1.0, false];
+    }
+    if (ctx.dryRun) return makeResult({ meta: { ...meta, dry_run: true, request: { ...req, data: data(Array.from({ length: req.refs }, (_, i) => ({ path: `<ref_${i}>` }))) } } });
+    const files = [];
+    for (const r of refImages.slice(0, req.refs)) {
+      let b = r;
+      if (typeof b === "string") b = await fetchBlob(ctx, b);
+      else if (b && !(typeof Blob !== "undefined" && b instanceof Blob) && b.url) b = await fetchBlob(ctx, b.url);
+      if (!(typeof Blob !== "undefined" && b instanceof Blob)) throw new ProviderError("Ảnh tham chiếu phải là Blob/File", { code: "BAD_REF" });
+      files.push(b);
+    }
+    const out = await callSpace({ space: m.endpoint, apiName: m.api_name, token, files, data, fetchImpl: ctx.fetchImpl, timeoutMs: opts.timeoutMs || 300000, onStatus: opts.onStatus });
+    const url = firstFileUrl(out.data, out.host);
+    if (!url) throw new ProviderError(`Hugging Face ${m.endpoint}: không có ảnh trả về — thử lại.`, { provider: "hf-space" });
+    const blob = await fetchBlob(ctx, url);
+    return makeResult({ blob, url, meta: { ...meta, duration_ms: t(), space: m.endpoint, hf_token: !!token } });
   }
   throw new ProviderError(`Nhà cung cấp ảnh ${m.provider} chưa được nối`, { code: "NOT_WIRED" });
 }

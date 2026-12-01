@@ -567,7 +567,9 @@ test("B11: Worker /cf/image chỉ nhận multipart, chuyển đúng prompt/width
   const sent = f.calls[0].init.body; assert.ok(sent instanceof FormData); assert.ok(sent.get("input_image_0") instanceof Blob && sent.get("input_image_1") instanceof Blob); assert.equal(f.calls[0].init.headers["Content-Type"], undefined, "để fetch tự đặt boundary");
   assert.equal(img.blob.type, "image/png");
   const readme = await readFile(path.join(ROOT, "worker/README.md"), "utf8");
-  assert.ok(/1\. \*\*Deploy Worker\*\*[\s\S]*2\. \*\*Smoke test Worker\*\*[\s\S]*3\. \*\*Chỉ sau đó mới được `git push` `index.html`/.test(readme));
+  // 02/12/2026: Bản nháp không còn cần Worker → Pages push độc lập; Worker vẫn phải Deploy → Smoke test → mới dán URL vào app.
+  assert.ok(/1\. \*\*Deploy Worker\*\*[\s\S]*2\. \*\*Smoke test Worker\*\*[\s\S]*3\. Rồi mới dán địa chỉ Worker/.test(readme));
+  assert.ok(/KHÔNG còn bắt buộc Worker/.test(readme));
 });
 test("P5: Worker rate limit /cf/image & /cf/asr (429 + Retry-After), ASR multipart audio_b64 không vòng lặp base64; README ghi localStorage dùng chung + gỡ ffmpeg-core GPL ở Pha 3", async () => {
   _resetRateLimit();
@@ -680,7 +682,7 @@ test("P4: tools/license_gate.py ngang bằng JS (self-test) + assemble_v2.py/exp
   assert.equal(c.code, 0, c.stderr);
 });
 test("sw.js nâng phiên bản cache sau bản sửa kiểm duyệt", async () => {
-  const s = await readFile(path.join(ROOT, "sw.js"), "utf8"); assert.match(s, /const REV="r3"/);
+  const s = await readFile(path.join(ROOT, "sw.js"), "utf8"); assert.match(s, /const REV="r4"/); assert.ok(s.includes("./providers/hfspace.js"));
 });
 
 

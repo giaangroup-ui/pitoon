@@ -387,7 +387,7 @@
     P.work.source = source || P.work.source || "paste";
     save();
     log(t("Đang phân tích tác phẩm…"), 0);
-    var parsed = null, via = "heuristic";
+    var parsed = null, via = "heuristic", llmWhy = "";
     try {
       if (typeof llm === "function") {
         var sys = "You are a children's animation script supervisor. Return ONLY valid JSON. No markdown.";
@@ -399,6 +399,7 @@
       }
     } catch (err) {
       parsed = null;
+      llmWhy = (err && err.message) ? String(err.message).slice(0, 140) : "";
     }
     if (!parsed) {
       parsed = parseHeuristic(text);
@@ -412,7 +413,7 @@
     }
     applyParsed(parsed, text);
     BUSY = 0;
-    log(t("Đã phân tích xong") + " · " + (via === "llm" ? t("AI Biên kịch") : t("đọc dàn ý")) + " · " + P.shots.length + " " + t("Cảnh quay"));
+    log(t("Đã phân tích xong") + " · " + (via === "llm" ? t("AI Biên kịch") : t("đọc dàn ý") + (llmWhy ? " (AI Biên kịch chưa chạy: " + llmWhy + ")" : "")) + " · " + P.shots.length + " " + t("Cảnh quay"), llmWhy ? 9000 : undefined);
     render();
     var ev = $("workReview");
     if (ev) ev.scrollIntoView({behavior: "smooth", block: "start"});
@@ -584,7 +585,7 @@
     var warn = blocked() ? '<p class="mut">🛡️ ' + t("Hãy sửa các chỗ chưa an toàn ở trên rồi mới giao cho các AI làm phim.") + "</p>" : "";
     var done = pipelineDone()
       ? '<div class="work-done" id="workDone"><b>✅ ' + t("Các AI đã xong bản nháp.") + "</b> " +
-        t("Trong app đây là bản nháp (ảnh, lia máy, lời và nhạc). Phim hoạt hình thật do xưởng phim làm từ file “Gửi lên xưởng phim chuẩn”.") +
+        t("Chế độ 📝 Bản nháp: ảnh, lia máy 2.5D, lời và nhạc, có nhãn BẢN NHÁP. Phim hoạt hình thật (nhân vật cử động, khớp miệng) cũng làm ngay trong app ở chế độ 🎬 Chuẩn thị trường (⚙ Cài đặt).") +
         (P.film ? '<div style="margin-top:8px"><video id="film" class="thumb" controls data-b="' + e(P.film) + '"></video></div>' : "") +
         "</div>"
       : "";
@@ -610,13 +611,13 @@
       '<div class="work-block"><h3>🛡️ ' + t("Kiểm duyệt") + " · " + t("AI Kiểm duyệt") + "</h3>" + safetyHtml() +
       (blocked() ? "" : '<p class="ok">🛡️ ' + t("Kịch bản an toàn cho bé") + "</p>") + "</div>" +
       '<div class="work-block"><h3>📦 ' + t("Xuất phim") + "</h3>" +
-      '<p class="warn">' + t("Trong app, các AI làm bản nháp: ảnh tĩnh, lia máy Ken Burns, lời và nhạc. Phim hoạt hình thật (nhân vật cử động, khớp miệng) do xưởng phim làm từ file “Gửi lên xưởng phim chuẩn”.") + "</p>" +
+      '<p class="warn">' + t("Chế độ 📝 Bản nháp: ảnh tĩnh, lia máy 2.5D, lời và nhạc. Phim hoạt hình thật (nhân vật cử động, khớp miệng) làm ngay trong app ở chế độ 🎬 Chuẩn thị trường (⚙ Cài đặt: FAL_KEY + GEMINI_API_KEY + Worker). Mọi phim đều tạo 100% trong app.") + "</p>" +
       (P.film ? '<button class="b2" type="button" onclick="getB(P.film).then(function(b){dl(b,(P.name||\'phim\')+\'.mp4\')})">⬇ ' + t("Tải phim") + "</button>" : "") +
       "</div>" +
       warn +
       '<div class="row" style="margin-top:12px">' +
       '<button class="btn" id="bRunWork" ' + dis + ' onclick="runWorkPipeline()">▶️ ' + t("Giao cho các AI làm phim") + "</button>" +
-      '<button class="b2" type="button" onclick="downloadStudioJob()">📤 ' + t("Gửi lên xưởng phim chuẩn") + "</button>" +
+      '<button class="b2" type="button" onclick="downloadStudioJob()">📤 ' + t("Tải file kế hoạch phim (.json)") + "</button>" +
       "</div></div>";
   }
 
@@ -718,6 +719,8 @@
   }
 
   async function voiceSafe(sh) {
+    // Cảnh đã có giọng (AI đã đọc, hoặc giọng nạp/thu) thì giữ nguyên — không đốt lượt TTS miễn phí lần nữa.
+    if (sh.aud) return "";
     // Không còn chèn im lặng thay giọng khi lỗi: báo lỗi rõ để người dùng sửa key/kết nối (Bản chốt Pi Biên Tập).
     try {
       await genVoice(sh);
@@ -807,8 +810,8 @@
       }, t("Kịch bản an toàn cho bé"));
 
       await finishQcLoops();
-      if (P.film) paintStage("xuat_phim", "xong", t("Có thể tải phim nháp và file xưởng phim"));
-      log(t("Xong") + " — " + t("Bản nháp đã sẵn. Muốn phim hoạt hình thật, gửi lên xưởng phim chuẩn."));
+      if (P.film) paintStage("xuat_phim", "xong", t("Có thể tải phim"));
+      log(t("Xong") + " — " + t("Bản nháp đã sẵn. Muốn phim hoạt hình thật, chuyển sang chế độ 🎬 Chuẩn thị trường trong ⚙ Cài đặt rồi làm lại các khâu."));
     } catch (err) {
       log(t("Lỗi") + ": " + err.message, 8000);
     }
@@ -826,7 +829,7 @@
       paintStage("tong_qc", "dang_lam", loop ? (t("Vòng sửa") + " " + loop) : t("Đang kiểm duyệt…"));
       var issues = qcWork();
       if (!issues.length) {
-        paintStage("tong_qc", "xong", t("Đạt — bản nháp sẵn sàng. Phim hoạt hình thật do xưởng phim làm."));
+        paintStage("tong_qc", "xong", t("Đạt — bản nháp sẵn sàng."));
         return;
       }
       if (loop >= (P.work.maxLoops || 2)) {

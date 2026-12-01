@@ -15,6 +15,8 @@ window.PiToonProviders = {
   keysFromStorage: PV.keysFromStorage,
   profileModels: PV.profileModels,
   checkProfileReady: PV.checkProfileReady,
+  stageStatus: PV.stageStatus,
+  resolveImageModel: PV.resolveImageModel,
   estimateEpisode: PV.estimateEpisode,
   splitSfx: PV.splitSfx,
   estimateCost: PV.estimateCost,

@@ -303,6 +303,18 @@
         "tts"
       ],
       "get_url": "https://elevenlabs.io"
+    },
+    "HF_TOKEN": {
+      "label": "Hugging Face token (tùy chọn, miễn phí — tăng quota GPU ảnh bản nháp lên 5 phút/ngày)",
+      "env": "HF_TOKEN",
+      "storage": "pt_key_HF_TOKEN",
+      "provider": "hf-space",
+      "recommended": false,
+      "covers": [
+        "image"
+      ],
+      "get_url": "https://huggingface.co/settings/tokens",
+      "note": "Tạo token loại Fine-grained KHÔNG cấp quyền nào (chỉ để tính quota)."
     }
   },
   "recommended_keys": [
@@ -390,6 +402,17 @@
       "auth": "none",
       "key_slot": null,
       "transport": "browser"
+    },
+    "hf-space": {
+      "hosts": [
+        "hf.space"
+      ],
+      "auth": "Bearer (tùy chọn)",
+      "key_slot": "HF_TOKEN",
+      "key_optional": true,
+      "transport": "gradio-queue",
+      "browser_cors": true,
+      "note": "Space Gradio công khai gọi thẳng từ trình duyệt (CORS mở) — không cần Worker. Quota ZeroGPU tính cho người gọi: khách ~2 phút/ngày, token HF miễn phí 5 phút/ngày."
     }
   },
   "models": {
@@ -915,6 +938,58 @@
         "usd": 0
       },
       "label": "Chuyển động camera/parallax 2.5D trong trình duyệt (0đ)"
+    },
+    "hf-space/Tongyi-MAI/Z-Image-Turbo": {
+      "kind": "image",
+      "provider": "hf-space",
+      "endpoint_verified": true,
+      "license": "apache-2.0",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0
+      },
+      "browser_direct": true,
+      "needs_worker": false,
+      "endpoint": "Tongyi-MAI/Z-Image-Turbo",
+      "api_name": "/generate",
+      "refs": 0,
+      "max_side_px": 2048,
+      "resolutions": {
+        "16:9": "1536x864 ( 16:9 )",
+        "1:1": "1024x1024 ( 1:1 )",
+        "9:16": "864x1536 ( 9:16 )"
+      },
+      "quota": {
+        "zerogpu_request_s": 60,
+        "guest_s_per_day": 120,
+        "free_token_s_per_day": 300
+      },
+      "label": "Z-Image Turbo (HF Space, Apache-2.0 — ảnh không tham chiếu, không cần Worker)",
+      "endpoint_source": "Kiểm chứng 02/12/2026: /gradio_api/info + 1 ảnh 1280×720 thật, CORS phản chiếu origin"
+    },
+    "hf-space/black-forest-labs/FLUX.2-klein-4B": {
+      "kind": "image",
+      "provider": "hf-space",
+      "endpoint_verified": true,
+      "license": "apache-2.0",
+      "pricing": {
+        "unit": "per_image",
+        "usd": 0
+      },
+      "browser_direct": true,
+      "needs_worker": false,
+      "endpoint": "black-forest-labs/FLUX.2-klein-4B",
+      "api_name": "/infer",
+      "refs": 4,
+      "max_ref_px": 1024,
+      "max_side_px": 1024,
+      "quota": {
+        "zerogpu_request_s": 95,
+        "guest_s_per_day": 120,
+        "free_token_s_per_day": 300
+      },
+      "label": "FLUX.2 klein 4B (HF Space, Apache-2.0 — khóa mặt bằng ảnh tham chiếu, không cần Worker)",
+      "endpoint_source": "Kiểm chứng 02/12/2026: /gradio_api/info, upload + queue/join trả lỗi quota rõ ràng (\"ZeroGPU quota exceeded\")"
     }
   },
   "profiles": {
@@ -931,13 +1006,22 @@
         ],
         "optional": []
       },
-      "needs_worker": true,
+      "needs_worker": false,
       "stages": {
         "llm": {
           "primary": "gemini-2.5-flash"
         },
         "image": {
-          "primary": "@cf/black-forest-labs/flux-2-klein-4b"
+          "primary": "@cf/black-forest-labs/flux-2-klein-4b",
+          "alternates": [
+            "hf-space/black-forest-labs/FLUX.2-klein-4B",
+            "hf-space/Tongyi-MAI/Z-Image-Turbo"
+          ],
+          "no_worker": {
+            "refs": "hf-space/black-forest-labs/FLUX.2-klein-4B",
+            "text": "hf-space/Tongyi-MAI/Z-Image-Turbo"
+          },
+          "min_refs_face_lock": 1
         },
         "motion": {
           "primary": "parallax-2.5d",
@@ -960,9 +1044,12 @@
           "primary": null
         },
         "asr": {
-          "primary": "@cf/openai/whisper-large-v3-turbo"
+          "primary": "@cf/openai/whisper-large-v3-turbo",
+          "needs_worker_note": "Whisper kiểm tra giọng (Auto-QC) cần Worker — chưa có thì bỏ qua bước đo ASR, giọng vẫn tạo được."
         }
-      }
+      },
+      "worker_optional": true,
+      "without_worker": "Chưa có Worker vẫn làm được bản nháp: kịch bản + giọng Gemini (key miễn phí, gọi thẳng), ảnh qua Hugging Face Space (quota GPU miễn phí) hoặc tải ảnh/thu giọng lên, chuyển động 2.5D + dựng phim ngay trong trình duyệt. Worker chỉ thêm ảnh Workers AI (~55 ảnh/ngày) và Whisper kiểm tra giọng."
     },
     "pro-api": {
       "label": "Chuẩn thị trường (BYOK — ~455.000đ/tập 3 phút)",

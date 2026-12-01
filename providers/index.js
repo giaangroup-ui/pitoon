@@ -3,13 +3,14 @@
 import { assertModelAllowed, assertSpeechPayloadClean, LicenseGateError, findBanned, findOnomatopoeia } from "./license-gate.js";
 import { estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, ProviderError, isNode, falStorageUpload, isFalDataUriRejection, withFalUploadFallback, nodeOriginHeader, DEFAULT_WORKER_ORIGIN } from "./common.js";
 import { generateText } from "./llm.js";
-import { generateImage, withSafeZone, buildCfImageForm } from "./image.js";
+import { generateImage, withSafeZone, buildCfImageForm, resolveImageModel, fitSize } from "./image.js";
+import { spaceHost, spaceErrorMessage, firstFileUrl, fnIndexFromConfig, readQueueStream, callSpace } from "./hfspace.js";
 import { synthesize, splitSfx, buildToneList, buildTtsPayload, geminiAudioToWav } from "./tts.js";
 import { generateVideo, buildVideoInput, ensureImageTags } from "./video.js";
 import { lipsync, checkKlingInputs, klingTargetSize } from "./lipsync.js";
 import { transcribe, scoreTranscript, wordAccuracy } from "./asr.js";
 
-export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, findOnomatopoeia, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, buildToneList, buildTtsPayload, geminiAudioToWav, buildVideoInput, ensureImageTags, checkKlingInputs, klingTargetSize, buildCfImageForm, falStorageUpload, isFalDataUriRejection, withFalUploadFallback, nodeOriginHeader, DEFAULT_WORKER_ORIGIN };
+export { LicenseGateError, ProviderError, assertModelAllowed, assertSpeechPayloadClean, findBanned, findOnomatopoeia, splitSfx, withSafeZone, scoreTranscript, wordAccuracy, estimateCost, formatPrice, ceilBlockSeconds, isRiffWav, buildToneList, buildTtsPayload, geminiAudioToWav, buildVideoInput, ensureImageTags, checkKlingInputs, klingTargetSize, buildCfImageForm, falStorageUpload, isFalDataUriRejection, withFalUploadFallback, nodeOriginHeader, DEFAULT_WORKER_ORIGIN, resolveImageModel, fitSize, spaceHost, spaceErrorMessage, firstFileUrl, fnIndexFromConfig, readQueueStream, callSpace };
 
 export async function loadRegistry(src) {
   if (src && typeof src === "object") return src;
@@ -46,7 +47,34 @@ export function checkProfileReady(registry, profile, keys = {}, workerUrl = "") 
     ...missingKeys.map((k) => `Thiếu ${k} (${registry.key_slots?.[k]?.label || k})`),
     ...(needsWorker ? ["Thiếu địa chỉ Cloudflare Worker (CORS proxy + Workers AI)"] : []),
   ];
-  return { ok: !missingKeys.length && !needsWorker, missingKeys, needsWorker, messages };
+  const notes = [];
+  if (p.worker_optional && !workerUrl && p.without_worker) notes.push(p.without_worker);
+  return { ok: !missingKeys.length && !needsWorker, missingKeys, needsWorker, messages, notes };
+}
+
+/**
+ * Bảng "mỗi khâu đang chạy bằng gì" cho cấu hình + hạ tầng hiện có (hiển thị trong ⚙ Cài đặt, test được trong Node).
+ * Trả [{ stage, label, model, modelLabel, status: "ok"|"need_key"|"need_worker"|"local"|"none", need: "…" }]
+ */
+export function stageStatus(registry, profile, keys = {}, workerUrl = "") {
+  const p = registry.profiles?.[profile]; if (!p) return [];
+  const L = { llm: "Kịch bản", image: "Ảnh nhân vật / bối cảnh / khung hình", motion: "Chuyển động", tts: "Giọng đọc", video: "Video", lipsync: "Nhép môi", asr: "Kiểm tra giọng (ASR)" };
+  const rows = [];
+  for (const [stage, s] of Object.entries(p.stages || {})) {
+    if (stage === "motion" && p.stages.video && p.stages.video.primary === s.primary) continue;
+    let id = s.primary, note = "";
+    if (!id) { rows.push({ stage, label: L[stage] || stage, model: null, modelLabel: "—", status: "none", need: "Không có ở chế độ này" }); continue; }
+    if (stage === "image") { const r = resolveImageModel(registry, profile, { workerUrl, refCount: 1 }); if (r.route === "no_worker") { id = r.model; const t = resolveImageModel(registry, profile, { workerUrl, refCount: 0 }).model; note = `chưa có Worker → Hugging Face Space (${registry.models[id]?.endpoint} có ảnh tham chiếu; ${registry.models[t]?.endpoint} không tham chiếu), quota GPU miễn phí ~2 phút/ngày (5 phút nếu có HF_TOKEN)`; } }
+    const m = registry.models[id] || {}, pc = registry.providers?.[m.provider] || {};
+    let status = "ok", need = "";
+    if (m.provider === "local") status = "local";
+    else if (pc.key_slot && !pc.key_optional && !keys[pc.key_slot]) { status = "need_key"; need = `Cần ${pc.key_slot}`; }
+    if (m.provider === "cf-ai" && !workerUrl) { status = "need_worker"; need = stage === "asr" ? "Cần Cloudflare Worker (chưa có thì bỏ qua đo ASR)" : "Cần Cloudflare Worker URL"; }
+    else if (!pc.browser_cors && !["local", "cf-ai", "hf-space", "hf-zerogpu"].includes(m.provider) && !workerUrl) { status = status === "need_key" ? "need_key" : "need_worker"; need = [need, "Cần Cloudflare Worker URL (CORS proxy)"].filter(Boolean).join(" + "); }
+    if (m.provider === "hf-zerogpu") { status = "none"; need = "Chưa nối (Pha 4)"; }
+    rows.push({ stage, label: L[stage] || stage, model: id, modelLabel: m.label || id, status, need, note });
+  }
+  return rows;
 }
 
 /** Liệt kê model của một cấu hình theo khâu, kèm trạng thái License Gate. */
@@ -97,6 +125,8 @@ export async function createProviders(opts = {}) {
     releaseReady: !!prof.release_ready,
     watermark: prof.release_ready ? null : prof.draft_watermark,
     ready: () => checkProfileReady(registry, profile, ctx.keys, ctx.workerUrl),
+    stageStatus: () => stageStatus(registry, profile, ctx.keys, ctx.workerUrl),
+    imageModel: (refCount = 0) => resolveImageModel(registry, profile, { workerUrl: ctx.workerUrl, refCount }),
     models: () => profileModels(registry, profile),
     estimateEpisode: (o) => estimateEpisode(registry, profile, o),
     llm: (o) => generateText(ctx, o),

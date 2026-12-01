@@ -1,11 +1,12 @@
 # PiToon Worker (Cloudflare, gói Free) — CHƯA DEPLOY
 
-> ## ⛔ THỨ TỰ PHÁT HÀNH BẮT BUỘC
+> ## Thứ tự phát hành (cập nhật 02/12/2026 — gỡ chặn B11)
+> Từ bản 02/12/2026, chế độ **Bản nháp** KHÔNG còn bắt buộc Worker: kịch bản + giọng gọi thẳng Gemini (CORS mở), ảnh gọi thẳng Hugging Face Space
+> (`Tongyi-MAI/Z-Image-Turbo`, `black-forest-labs/FLUX.2-klein-4B`, Apache-2.0, quota ZeroGPU của người dùng), chuyển động + dựng trong trình duyệt.
+> Vì vậy Pages được push độc lập với Worker. Khi bật Worker (cho chế độ **Chuẩn thị trường** / ảnh Workers AI / Whisper):
 > 1. **Deploy Worker** (`npx wrangler deploy` — chỉ khi chủ dự án duyệt).
 > 2. **Smoke test Worker**: `GET /health` · `POST /cf/image` (multipart) · `POST /cf/asr` (multipart) · CORS (Origin hợp lệ được phép, Origin lạ bị 403) · rate limit trả 429.
-> 3. **Chỉ sau đó mới được `git push` `index.html` lên GitHub Pages.**
->
-> Lý do: `index.html` đã gỡ Pollinations và bắt buộc Worker URL cho chế độ Bản nháp — đẩy Pages trước khi Worker chạy thật sẽ làm hỏng ngay trang đang phục vụ.
+> 3. Rồi mới dán địa chỉ Worker vào app → ⚙ Cài đặt → "Cloudflare Worker URL".
 
 Worker mỏng phục vụ app PiToon:
 - `GET /health` — kiểm tra sống.

@@ -136,6 +136,8 @@ export async function callUpstream(ctx, { provider, host, path, method = "POST",
   let j; try { j = txt ? JSON.parse(txt) : {}; } catch { j = { raw: txt }; }
   if (!r.ok) {
     const msg = j?.error?.message || j?.detail?.[0]?.msg || (typeof j?.detail === "string" ? j.detail : "") || j?.message || txt.slice(0, 200);
+    if (r.status === 429) throw new ProviderError(`${provider} HTTP 429: hết lượt miễn phí/giới hạn tốc độ${provider === "gemini" ? " của Gemini (gói free: TTS ~10 lượt/ngày, 3 lượt/phút; lượt ngày hồi lúc 15:00 giờ VN)" : ""} — đợi rồi thử lại. (${String(msg).slice(0, 120)})`, { provider, status: 429, code: "RATE_LIMIT" });
+    if ((r.status === 400 || r.status === 403) && provider === "gemini" && /api key|API_KEY|permission/i.test(msg)) throw new ProviderError(`Gemini từ chối key (HTTP ${r.status}) — kiểm tra lại GEMINI_API_KEY trong ⚙ Cài đặt. (${String(msg).slice(0, 120)})`, { provider, status: r.status, code: "BAD_KEY" });
     throw new ProviderError(`${provider} HTTP ${r.status}: ${msg}`, { provider, status: r.status, code: "HTTP" });
   }
   return j;
